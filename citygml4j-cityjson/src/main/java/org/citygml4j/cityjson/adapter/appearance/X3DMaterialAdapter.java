@@ -69,7 +69,7 @@ public class X3DMaterialAdapter implements JsonObjectBuilder<X3DMaterial>, JsonO
 
         JsonNode isSmooth = node.path(Fields.IS_SMOOTH);
         if (isSmooth.isBoolean()) {
-            object.setIsSmooth(transparency.asBoolean());
+            object.setIsSmooth(isSmooth.asBoolean());
         }
     }
 

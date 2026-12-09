@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- The CityJSON reader set `isSmooth` of a material from its `transparency` value, so materials with both properties
+  failed to read and were dropped.
+
 ## [4.0.0] - 2026-11-24
 
 ### Changed
