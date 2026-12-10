@@ -5,7 +5,7 @@ plugins {
 
 allprojects {
     group = 'org.citygml4j'
-    version = '4.0.0'
+    version = '4.0.1'
     description = 'The Open Source Java API for CityGML'
 
     ext {

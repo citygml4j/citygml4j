@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-10
+
 ### Fixed
 - The CityJSON reader set `isSmooth` of a material from its `transparency` value, so materials with both properties
   failed to read and were dropped.
@@ -317,7 +319,8 @@
 The changelog of previous citygml4j releases before version 3.0 is available
 [here](https://github.com/citygml4j/citygml4j/blob/citygml4j-v2/CHANGES.md).
 
-[Unreleased]: https://github.com/citygml4j/citygml4j/compare/v4.0.0..HEAD
+[Unreleased]: https://github.com/citygml4j/citygml4j/compare/v4.0.1..HEAD
+[4.0.1]: https://github.com/citygml4j/citygml4j/releases/tag/v4.0.1
 [4.0.0]: https://github.com/citygml4j/citygml4j/releases/tag/v4.0.0
 [3.5.3]: https://github.com/citygml4j/citygml4j/releases/tag/v3.5.3
 [3.5.2]: https://github.com/citygml4j/citygml4j/releases/tag/v3.5.2
