@@ -14,7 +14,7 @@ public class BuildingUnderground extends AbstractBuildingUnderground {
 
     public List<BuildingUndergroundPartProperty> getConsistsOf() {
         if (consistsOf == null) {
-            return new ChildList<>(this);
+            consistsOf = new ChildList<>(this);
         }
 
         return consistsOf;
