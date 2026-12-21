@@ -42,7 +42,7 @@ public class X3DMaterial extends AbstractSurfaceData {
     }
 
     public void setDiffuseColor(Color diffuseColor) {
-        this.diffuseColor = diffuseColor;
+        this.diffuseColor = asChild(diffuseColor);
     }
 
     public Color getEmissiveColor() {
@@ -54,7 +54,7 @@ public class X3DMaterial extends AbstractSurfaceData {
     }
 
     public void setEmissiveColor(Color emissiveColor) {
-        this.emissiveColor = emissiveColor;
+        this.emissiveColor = asChild(emissiveColor);
     }
 
     public Color getSpecularColor() {
@@ -66,7 +66,7 @@ public class X3DMaterial extends AbstractSurfaceData {
     }
 
     public void setSpecularColor(Color specularColor) {
-        this.specularColor = specularColor;
+        this.specularColor = asChild(specularColor);
     }
 
     public Double getShininess() {

@@ -21,8 +21,8 @@ public class RoomHeight extends GMLObject implements CityGMLObject {
     }
 
     public RoomHeight(Code highReference, Code lowReference, HeightStatusValue status, Length value) {
-        this.highReference = highReference;
-        this.lowReference = lowReference;
+        setHighReference(highReference);
+        setLowReference(lowReference);
         this.status = status;
         setValue(value);
     }

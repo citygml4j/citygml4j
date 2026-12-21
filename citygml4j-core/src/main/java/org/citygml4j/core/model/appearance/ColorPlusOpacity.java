@@ -15,11 +15,11 @@ public class ColorPlusOpacity extends GMLObject implements CityGMLObject {
     private Double opacity;
 
     public ColorPlusOpacity() {
-        color = new Color();
+        color = asChild(new Color());
     }
 
     public ColorPlusOpacity(double red, double green, double blue) {
-        color = new Color(red, green, blue);
+        color = asChild(new Color(red, green, blue));
     }
 
     public ColorPlusOpacity(double red, double green, double blue, double opacity) {
@@ -51,7 +51,7 @@ public class ColorPlusOpacity extends GMLObject implements CityGMLObject {
 
     public void setColor(Color color) {
         if (color != null)
-            this.color = color;
+            this.color = asChild(color);
     }
 
     public double getRed() {

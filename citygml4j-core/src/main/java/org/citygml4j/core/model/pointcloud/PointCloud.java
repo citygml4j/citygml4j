@@ -23,7 +23,7 @@ public class PointCloud extends AbstractPointCloud {
     }
 
     public PointCloud(Code mimeType, String pointFile, String pointFileSrsName) {
-        this.mimeType = mimeType;
+        this.mimeType = asChild(mimeType);
         this.pointFile = pointFile;
         this.pointFileSrsName = pointFileSrsName;
     }
@@ -37,7 +37,7 @@ public class PointCloud extends AbstractPointCloud {
     }
 
     public void setMimeType(Code mimeType) {
-        this.mimeType = mimeType;
+        this.mimeType = asChild(mimeType);
     }
 
     public String getPointFile() {
