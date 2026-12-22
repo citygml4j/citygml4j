@@ -42,6 +42,57 @@ class CityGMLADELoaderTest {
         };
     }
 
+    // creates new module instances on each call, like the TestADE sample
+    private static CityGMLADE freshModulesAde(String namespaceURI) {
+        return new CityGMLADE() {
+            @Override
+            public List<ADEModule> getADEModules() {
+                return List.of(module(namespaceURI, CityGMLVersion.v3_0));
+            }
+
+            @Override
+            public String getName() {
+                return "fresh";
+            }
+
+            @Override
+            public String getVersion() {
+                return "1.0";
+            }
+        };
+    }
+
+    @Test
+    void unloadingRemovesModulesOfAdeCreatingNewInstances() throws Exception {
+        CityGMLADELoader loader = new CityGMLADELoader();
+        CityGMLADE ade = freshModulesAde("urn:test:fresh");
+        loader.loadADE(ade);
+        loader.unloadADE(ade);
+        assertTrue(loader.getADEModules().isEmpty());
+
+        CityGMLADE other = freshModulesAde("urn:test:fresh");
+        loader.loadADE(other);
+        assertNotNull(loader.getADEModule("urn:test:fresh", CityGMLVersion.v3_0));
+    }
+
+    @Test
+    void registryUnloadsAdeCreatingNewInstances() throws Exception {
+        ADERegistry registry = ADERegistry.getInstance();
+        CityGMLADELoader loader = registry.getADELoader(CityGMLADELoader.class);
+        CityGMLADE ade = freshModulesAde("urn:test:registry:fresh");
+        registry.loadADE(ade);
+        registry.unloadADE(ade);
+        assertNull(loader.getADEModule("urn:test:registry:fresh", CityGMLVersion.v3_0));
+
+        CityGMLADE other = freshModulesAde("urn:test:registry:fresh");
+        registry.loadADE(other);
+        try {
+            assertNotNull(loader.getADEModule("urn:test:registry:fresh", CityGMLVersion.v3_0));
+        } finally {
+            registry.unloadADE(other);
+        }
+    }
+
     @Test
     void invalidModuleLeavesNoPartialRegistration() {
         CityGMLADELoader loader = new CityGMLADELoader();

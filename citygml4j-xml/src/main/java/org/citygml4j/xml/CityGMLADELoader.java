@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 public class CityGMLADELoader extends ADELoader<CityGMLADE> {
     private final Map<CityGMLVersion, Map<String, ADEModule>> modules = new ConcurrentHashMap<>();
+    private final Map<CityGMLADE, List<ADEModule>> registered = Collections.synchronizedMap(new IdentityHashMap<>());
     private final Map<CityGMLContext, Boolean> listeners = Collections.synchronizedMap(new WeakHashMap<>());
 
     public List<ADEModule> getADEModules() {
@@ -81,6 +82,9 @@ public class CityGMLADELoader extends ADELoader<CityGMLADE> {
             this.modules.computeIfAbsent(module.getCityGMLVersion(), v -> new ConcurrentHashMap<>()).put(module.getNamespaceURI(), module);
         }
 
+        // getADEModules() may return new instances on each call, so unloading uses the modules registered here
+        registered.put(ade, List.copyOf(modules));
+
         try {
             for (CityGMLContext listener : getListeners()) {
                 listener.loadADE(ade);
@@ -93,8 +97,13 @@ public class CityGMLADELoader extends ADELoader<CityGMLADE> {
 
     @Override
     protected void unloadADE(CityGMLADE ade) throws ADEException {
+        List<ADEModule> adeModules = registered.remove(ade);
+        if (adeModules == null) {
+            return;
+        }
+
         boolean removed = false;
-        for (ADEModule module : ade.getADEModules()) {
+        for (ADEModule module : adeModules) {
             removed |= modules.getOrDefault(module.getCityGMLVersion(), Collections.emptyMap())
                     .remove(module.getNamespaceURI(), module);
         }
