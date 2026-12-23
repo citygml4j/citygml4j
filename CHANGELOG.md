@@ -5,6 +5,11 @@
 ### Fixed
 - Fixed features other than city objects being lost when reading the `cityObjectMember` property of CityGML 2.0 and 1.0.
   They are now available from `CityModel.getFeatureMembers()`.
+- Fixed wrong element names when writing the CityGML 3.0 ADE properties of `BuildingInstallation` and
+  `BuildingConstructiveElement`.
+- Fixed `unloadADE` not removing the modules of ADEs that create new module instances on each call of `getADEModules`.
+- Fixed missing parent relations of child objects in setters and constructors of `ColorPlusOpacity`, `X3DMaterial`,
+  `RoomHeight` and `PointCloud`.
 
 ## [4.0.1] - 2026-12-10
 
