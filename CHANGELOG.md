@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Fixed features other than city objects being lost when reading the `cityObjectMember` property of CityGML 2.0 and 1.0.
+  They are now available from `CityModel.getFeatureMembers()`.
+
 ## [4.0.1] - 2026-12-10
 
 ### Fixed
