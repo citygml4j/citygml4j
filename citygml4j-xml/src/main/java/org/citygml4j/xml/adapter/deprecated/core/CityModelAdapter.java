@@ -53,7 +53,7 @@ public class CityModelAdapter extends AbstractFeatureAdapter<CityModel> {
     @Override
     public void buildChildObject(CityModel object, QName name, Attributes attributes, XMLReader reader) throws ObjectBuildException, XMLReadException {
         if (CityGMLBuilderHelper.isCoreNamespace(name.getNamespaceURI()) && "cityObjectMember".equals(name.getLocalPart())) {
-            object.getCityObjectMembers().add(reader.getObjectUsingBuilder(AbstractCityObjectPropertyAdapter.class));
+            buildCityObjectMember(object, reader);
         } else if (CityGMLBuilderHelper.isAppearanceNamespace(name.getNamespaceURI()) && "appearanceMember".equals(name.getLocalPart())) {
             object.getAppearanceMembers().add(reader.getObjectUsingBuilder(AbstractAppearancePropertyAdapter.class));
         } else if (GMLBuilderHelper.isGMLNamespace(name.getNamespaceURI())) {
@@ -81,6 +81,19 @@ public class CityModelAdapter extends AbstractFeatureAdapter<CityModel> {
             }
         } else
             buildADEProperty(object, name, reader);
+    }
+
+    private void buildCityObjectMember(CityModel object, XMLReader reader) throws ObjectBuildException, XMLReadException {
+        AbstractFeatureProperty member = reader.getObjectUsingBuilder(AbstractFeaturePropertyAdapter.class);
+        if (member.isSetObject() && !(member.getObject() instanceof AbstractCityObject)) {
+            object.getFeatureMembers().add(member);
+        } else {
+            AbstractCityObjectProperty property = new AbstractCityObjectProperty((AbstractCityObject) member.getObject());
+            property.setReference(member);
+            property.setOwns(member.getOwns());
+            property.setGenericElement(member.getGenericElement());
+            object.getCityObjectMembers().add(property);
+        }
     }
 
     @Override
