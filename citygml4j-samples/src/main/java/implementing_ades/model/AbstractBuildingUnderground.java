@@ -7,10 +7,13 @@ package implementing_ades.model;
 
 import org.citygml4j.core.model.ade.ADEObject;
 import org.citygml4j.core.model.common.LevelOfDetail;
+import org.citygml4j.core.model.construction.AbstractConstructionSurface;
 import org.citygml4j.core.model.core.AbstractOccupiedSpace;
 import org.citygml4j.core.model.core.AbstractSpaceBoundary;
 import org.citygml4j.core.model.core.AddressProperty;
+import org.citygml4j.core.model.core.ClosureSurface;
 import org.citygml4j.core.model.core.StandardObjectClassifier;
+import org.citygml4j.core.model.generics.GenericThematicSurface;
 import org.xmlobjects.gml.model.basictypes.Code;
 import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.model.ChildList;
@@ -29,7 +32,10 @@ public abstract class AbstractBuildingUnderground extends AbstractOccupiedSpace 
 
     @Override
     public boolean isValidBoundary(Class<? extends AbstractSpaceBoundary> type) {
-        return false;
+        return AbstractConstructionSurface.class.isAssignableFrom(type)
+                || ClosureSurface.class.isAssignableFrom(type)
+                || GenericThematicSurface.class.isAssignableFrom(type)
+                || ADEObject.class.isAssignableFrom(type);
     }
 
     @Override
