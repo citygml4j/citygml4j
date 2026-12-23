@@ -62,7 +62,7 @@ public class BuildingConstructiveElementAdapter extends AbstractConstructiveElem
 
         if (object.hasADEProperties()) {
             for (ADEOfBuildingConstructiveElement property : object.getADEProperties(ADEOfBuildingConstructiveElement.class))
-                ADESerializerHelper.writeADEProperty(Element.of(CityGMLConstants.CITYGML_3_0_BUILDING_NAMESPACE, "adeOfBuilding"), property, namespaces, writer);
+                ADESerializerHelper.writeADEProperty(Element.of(CityGMLConstants.CITYGML_3_0_BUILDING_NAMESPACE, "adeOfBuildingConstructiveElement"), property, namespaces, writer);
         }
     }
 }
