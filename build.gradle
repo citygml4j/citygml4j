@@ -5,13 +5,13 @@ plugins {
 
 allprojects {
     group = 'org.citygml4j'
-    version = '4.0.2-SNAPSHOT'
+    version = '4.0.2'
     description = 'The Open Source Java API for CityGML'
 
     ext {
-        gmlObjectsVersion = '3.0.0'
-        xalObjectsVersion = '3.0.0'
-        xmlObjectsVersion = '3.0.0'
+        gmlObjectsVersion = '3.0.1'
+        xalObjectsVersion = '3.0.1'
+        xmlObjectsVersion = '3.0.1'
         date = new Date()
     }
 }
@@ -27,7 +27,7 @@ subprojects {
     }
 
     dependencies {
-        testImplementation platform('org.junit:junit-bom:5.13.4')
+        testImplementation platform('org.junit:junit-bom:6.1.3')
         testImplementation 'org.junit.jupiter:junit-jupiter'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }

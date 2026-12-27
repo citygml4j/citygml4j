@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-27
+
+### Changed
+- Updated `jackson-databind` to 3.3.1.
+
 ### Fixed
 - Fixed features other than city objects being lost when reading the `cityObjectMember` property of CityGML 2.0 and 1.0.
   They are now available from `CityModel.getFeatureMembers()`.
@@ -328,7 +333,8 @@
 The changelog of previous citygml4j releases before version 3.0 is available
 [here](https://github.com/citygml4j/citygml4j/blob/citygml4j-v2/CHANGES.md).
 
-[Unreleased]: https://github.com/citygml4j/citygml4j/compare/v4.0.1..HEAD
+[Unreleased]: https://github.com/citygml4j/citygml4j/compare/v4.0.2..HEAD
+[4.0.2]: https://github.com/citygml4j/citygml4j/releases/tag/v4.0.2
 [4.0.1]: https://github.com/citygml4j/citygml4j/releases/tag/v4.0.1
 [4.0.0]: https://github.com/citygml4j/citygml4j/releases/tag/v4.0.0
 [3.5.3]: https://github.com/citygml4j/citygml4j/releases/tag/v3.5.3
