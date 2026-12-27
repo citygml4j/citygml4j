@@ -19,6 +19,14 @@ into the model classes and writing them back out again.
 - [`citygml4j-cityjson`](citygml4j-cityjson) adds [CityJSON](https://www.cityjson.org/) as encoding with
   support for CityJSON 2.0, 1.1, and 1.0.
 
+## CityGML ADEs
+To read, process, and write the data of a CityGML ADE with citygml4j, you need an ADE module with Java classes and XML
+adapters for the ADE. You do not have to write this module by hand:
+[ade-generator](https://github.com/citygml4j/ade-generator) generates it from the XML Schema of the ADE, as source code
+for your project or as a ready-to-use JAR file. The generated classes integrate seamlessly into the class hierarchy of
+citygml4j, so you can work with them just like with the CityGML classes. ade-generator supports ADEs for CityGML 3.0
+and 2.0.
+
 ## License
 citygml4j is licensed under the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
 See the `LICENSE` file for more details.
