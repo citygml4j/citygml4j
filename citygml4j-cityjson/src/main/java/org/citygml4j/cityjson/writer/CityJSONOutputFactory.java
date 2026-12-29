@@ -29,6 +29,7 @@ public class CityJSONOutputFactory {
     private CityJSONVersion version;
     private IdCreator idCreator;
     private int vertexPrecision = GeometrySerializer.DEFAULT_VERTEX_PRECISION;
+    private Integer heightPrecision;
     private int templatePrecision = GeometrySerializer.DEFAULT_TEMPLATE_PRECISION;
     private int textureVertexPrecision = AppearanceSerializer.DEFAULT_TEXTURE_VERTEX_PRECISION;
     private boolean applyTransformation;
@@ -71,6 +72,18 @@ public class CityJSONOutputFactory {
     public CityJSONOutputFactory withVertexPrecision(int vertexPrecision) {
         if (vertexPrecision >= 0) {
             this.vertexPrecision = vertexPrecision;
+        }
+
+        return this;
+    }
+
+    public int getHeightPrecision() {
+        return heightPrecision != null ? heightPrecision : vertexPrecision;
+    }
+
+    public CityJSONOutputFactory withHeightPrecision(int heightPrecision) {
+        if (heightPrecision >= 0) {
+            this.heightPrecision = heightPrecision;
         }
 
         return this;
@@ -273,6 +286,10 @@ public class CityJSONOutputFactory {
 
         if (vertexPrecision != GeometrySerializer.DEFAULT_VERTEX_PRECISION) {
             geometrySerializer.getVerticesBuilder().setPrecision(vertexPrecision);
+        }
+
+        if (heightPrecision != null) {
+            geometrySerializer.getVerticesBuilder().setHeightPrecision(heightPrecision);
         }
 
         if (templatePrecision != GeometrySerializer.DEFAULT_TEMPLATE_PRECISION) {

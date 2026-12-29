@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Added `withHeightPrecision` to the `CityJSONOutputFactory` for writing heights with another precision than the other
+  vertex coordinates.
+
 ### Fixed
 - Fixed wrong CityJSON reference systems being created from URLs.
 - Fixed LoD4 geometries of boundary surfaces being lost when writing CityJSON.

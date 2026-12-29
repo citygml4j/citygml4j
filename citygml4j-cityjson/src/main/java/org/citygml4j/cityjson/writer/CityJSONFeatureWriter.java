@@ -177,9 +177,7 @@ public class CityJSONFeatureWriter extends AbstractCityJSONWriter<CityJSONFeatur
     private Transform computeTransform(AbstractFeature feature) {
         VerticesBuilder builder = helper.getGeometrySerializer().getVerticesBuilder();
         Transform transform = new Transform();
-
-        double scale = 1 / Math.pow(10, builder.getPrecision());
-        transform.setScale(Vertex.of(scale, scale, scale));
+        transform.setScale(builder.getScale());
 
         Vertex translation = builder.getTranslation();
         if (translation == null) {
@@ -191,7 +189,7 @@ public class CityJSONFeatureWriter extends AbstractCityJSONWriter<CityJSONFeatur
                     translation = Vertex.of(
                             builder.round(lowerCorner.get(0)),
                             builder.round(lowerCorner.get(1)),
-                            builder.round(lowerCorner.get(2)));
+                            builder.roundHeight(lowerCorner.get(2)));
                 }
             }
 

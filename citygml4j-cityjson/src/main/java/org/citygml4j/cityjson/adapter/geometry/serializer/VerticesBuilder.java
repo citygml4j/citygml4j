@@ -18,7 +18,9 @@ public class VerticesBuilder {
     private Map<VertexKey, Integer> indexes = new HashMap<>();
     private ArrayBuffer<Vertex> vertices = new ArrayBuffer<>();
     private int precision;
+    private Integer heightPrecision;
     private double scaleFactor;
+    private double heightScaleFactor;
     private Vertex translation;
 
     private record VertexKey(long x, long y, long z) {
@@ -26,7 +28,7 @@ public class VerticesBuilder {
 
     VerticesBuilder(int precision) {
         this.precision = precision;
-        this.scaleFactor = Math.pow(10, precision);
+        updateScaleFactors();
     }
 
     public int getPrecision() {
@@ -36,8 +38,24 @@ public class VerticesBuilder {
     public void setPrecision(int precision) {
         if (precision >= 0) {
             this.precision = precision;
-            this.scaleFactor = Math.pow(10, precision);
+            updateScaleFactors();
         }
+    }
+
+    public int getHeightPrecision() {
+        return heightPrecision != null ? heightPrecision : precision;
+    }
+
+    public void setHeightPrecision(int heightPrecision) {
+        if (heightPrecision >= 0) {
+            this.heightPrecision = heightPrecision;
+            updateScaleFactors();
+        }
+    }
+
+    private void updateScaleFactors() {
+        scaleFactor = Math.pow(10, precision);
+        heightScaleFactor = Math.pow(10, getHeightPrecision());
     }
 
     public Vertex getTranslation() {
@@ -59,13 +77,13 @@ public class VerticesBuilder {
 
             long lx = Math.round(vertices.get(i) * scaleFactor);
             long ly = Math.round(vertices.get(i + 1) * scaleFactor);
-            long lz = Math.round(vertices.get(i + 2) * scaleFactor);
+            long lz = Math.round(vertices.get(i + 2) * heightScaleFactor);
             VertexKey key = new VertexKey(lx, ly, lz);
 
             Integer index = this.indexes.get(key);
             if (index == null) {
                 index = this.vertices.size();
-                this.vertices.add(Vertex.of(lx / scaleFactor, ly / scaleFactor, lz / scaleFactor));
+                this.vertices.add(Vertex.of(lx / scaleFactor, ly / scaleFactor, lz / heightScaleFactor));
                 this.indexes.put(key, index);
             }
 
@@ -90,20 +108,18 @@ public class VerticesBuilder {
         // set scale factor and offset
         long offsetX = Math.round(translation.getX() * scaleFactor);
         long offsetY = Math.round(translation.getY() * scaleFactor);
-        long offsetZ = Math.round(translation.getZ() * scaleFactor);
+        long offsetZ = Math.round(translation.getZ() * heightScaleFactor);
 
         // apply transformation
         for (Vertex vertex : vertices) {
             vertex.setX(Math.round(vertex.getX() * scaleFactor) - offsetX);
             vertex.setY(Math.round(vertex.getY() * scaleFactor) - offsetY);
-            vertex.setZ(Math.round(vertex.getZ() * scaleFactor) - offsetZ);
+            vertex.setZ(Math.round(vertex.getZ() * heightScaleFactor) - offsetZ);
         }
-
-        double scale = 1 / scaleFactor;
 
         Transform transform = new Transform();
         transform.setTranslate(translation);
-        transform.setScale(Vertex.of(scale, scale, scale));
+        transform.setScale(getScale());
 
         return transform;
     }
@@ -118,7 +134,16 @@ public class VerticesBuilder {
         vertices = new ArrayBuffer<>();
     }
 
+    public Vertex getScale() {
+        double scale = 1 / scaleFactor;
+        return Vertex.of(scale, scale, 1 / heightScaleFactor);
+    }
+
     public double round(double value) {
         return Math.round(value * scaleFactor) / scaleFactor;
+    }
+
+    public double roundHeight(double value) {
+        return Math.round(value * heightScaleFactor) / heightScaleFactor;
     }
 }

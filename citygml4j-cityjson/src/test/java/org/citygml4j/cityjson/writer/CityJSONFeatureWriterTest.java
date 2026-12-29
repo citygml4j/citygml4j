@@ -66,6 +66,37 @@ class CityJSONFeatureWriterTest {
         assertEquals(10, vertex.get(2).asDouble() * scale + translate.get(2).asDouble(), 1e-9);
     }
 
+    @Test
+    void heightPrecisionAppliesToHeaderAndFeatures() throws Exception {
+        Building building = new Building();
+        building.setId("b1");
+        building.setLod2MultiSurface(new MultiSurfaceProperty(GeometryFactory.newInstance().createMultiSurface(
+                GeometryFactory.newInstance().createPolygon(new double[]{
+                        35.6000001, 139.7, 5.1234, 35.6000001, 139.7000002, 5.1234,
+                        35.6000003, 139.7000002, 9.1234, 35.6000001, 139.7, 5.1234}, 3))));
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (CityJSONFeatureWriter writer = CityJSONContext.newInstance().createCityJSONOutputFactory()
+                .withVertexPrecision(9)
+                .withHeightPrecision(3)
+                .createCityJSONFeatureWriter(output)) {
+            writer.writeCityObject(building);
+        }
+
+        String[] lines = output.toString(StandardCharsets.UTF_8).split("\n");
+        ObjectMapper mapper = JsonMapper.builder().build();
+        JsonNode transform = mapper.readTree(lines[0]).path("transform");
+        assertEquals(1e-9, transform.path("scale").get(0).asDouble());
+        assertEquals(0.001, transform.path("scale").get(2).asDouble());
+        assertEquals(35.6000001, transform.path("translate").get(0).asDouble());
+        assertEquals(5.123, transform.path("translate").get(2).asDouble());
+
+        JsonNode vertex = mapper.readTree(lines[1]).path("vertices").get(2);
+        assertEquals(200, vertex.get(0).asLong());
+        assertEquals(200, vertex.get(1).asLong());
+        assertEquals(4000, vertex.get(2).asLong());
+    }
+
     private SolitaryVegetationObject tree(String id, GeometryProperty<?> relativeGeometry) {
         ImplicitGeometry implicitGeometry = new ImplicitGeometry(relativeGeometry,
                 new PointProperty(new Point(new DirectPosition(10, 20, 0))),
