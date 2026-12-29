@@ -6,9 +6,22 @@
 - Added `withHeightPrecision` to the `CityJSONOutputFactory` for writing heights with another precision than the other
   vertex coordinates.
 
+### Changed
+- The CityJSON reader now merges geometries of the same type and LoD, except for implicit geometries.
+- The CityJSON reader now prefers solids over surfaces in LoD1 if the city object can only have one of them.
+- The CityJSON reader now returns children that their parent cannot hold as top-level objects. These objects and the
+  members of city object groups are returned after all other top-level objects.
+
 ### Fixed
 - Fixed wrong CityJSON reference systems being created from URLs and from compound names such as `EPSG:25832+7837`.
 - Fixed LoD4 geometries of boundary surfaces being lost when writing CityJSON.
+- Fixed the CityJSON reader failing on large integers and losing surfaces, semantics, materials and textures in
+  several cases.
+- Fixed the CityJSON reader being slow or failing for large city object groups.
+- Fixed the CityJSON reader losing group members or returning them twice.
+- Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
+- Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
+- Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
 
 ## [4.0.2] - 2026-12-27
 

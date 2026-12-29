@@ -33,7 +33,6 @@ public abstract class CityJSONReader implements AutoCloseable {
     final JsonMapper jsonMapper;
     final CityJSONContext context;
     final ObjectNode globalScope;
-    final Deque<String> topLevelObjects = new ArrayDeque<>();
 
     CityJSONInputFilter filter;
     Metadata metadata;
@@ -61,11 +60,13 @@ public abstract class CityJSONReader implements AutoCloseable {
     public abstract AbstractFeature next() throws CityJSONReadException;
 
     public Metadata getMetadata() throws CityJSONReadException {
-        return hasNext() ? metadata : null;
+        hasNext();
+        return metadata;
     }
 
     public boolean hasExtensions() throws CityJSONReadException {
-        return hasNext() && extensions != null && !extensions.isEmpty();
+        hasNext();
+        return extensions != null && !extensions.isEmpty();
     }
 
     public Collection<ExtensionInfo> getExtensions() throws CityJSONReadException {
@@ -77,7 +78,8 @@ public abstract class CityJSONReader implements AutoCloseable {
     }
 
     public boolean hasExtraRootProperties() throws CityJSONReadException {
-        return hasNext() && extraRootProperties != null && !extraRootProperties.isEmpty();
+        hasNext();
+        return extraRootProperties != null && !extraRootProperties.isEmpty();
     }
 
     public Collection<ADEOfCityModel> getExtraRootProperties() throws CityJSONReadException {
@@ -112,12 +114,6 @@ public abstract class CityJSONReader implements AutoCloseable {
             if (extraRootProperties != null) {
                 extraRootProperties.clear();
             }
-        }
-    }
-
-    void buildAsTopLevelObject(String identifier) {
-        if (identifier != null && !identifier.isEmpty()) {
-            topLevelObjects.push(identifier);
         }
     }
 
@@ -222,20 +218,26 @@ public abstract class CityJSONReader implements AutoCloseable {
         public boolean hasNext() {
             if (identifiers == null) {
                 List<String> topLevel = new ArrayList<>();
-                Iterator<Map.Entry<String, JsonNode>> iterator = helper.getCityObjects().properties().iterator();
-                while (iterator.hasNext()) {
-                    Map.Entry<String, JsonNode> entry = iterator.next();
+                List<String> rejected = new ArrayList<>();
+                for (Map.Entry<String, JsonNode> entry : helper.getCityObjects().properties()) {
                     JsonNode object = entry.getValue();
-                    if (object.isObject() && object.path(Fields.PARENTS).isEmpty()) {
+                    if (object.isObject() && !helper.hasParentOtherThanGroup(object)) {
                         String type = object.path(Fields.TYPE).asString();
+                        boolean isGroupMember = !object.path(Fields.PARENTS).isEmpty();
                         if (filter == null || filter.accept(type)) {
-                            topLevel.add(entry.getKey());
-                        } else {
-                            iterator.remove();
+                            if (isGroupMember) {
+                                // read later because another object might take it over
+                                helper.buildAsTopLevelObject(entry.getKey());
+                            } else {
+                                topLevel.add(entry.getKey());
+                            }
+                        } else if (!isGroupMember) {
+                            rejected.add(entry.getKey());
                         }
                     }
                 }
 
+                rejected.forEach(helper.getCityObjects()::remove);
                 identifiers = topLevel.iterator();
             }
 
@@ -245,6 +247,10 @@ public abstract class CityJSONReader implements AutoCloseable {
                 if (object != null && object.isObject()) {
                     next = Map.entry(identifier, object);
                 }
+            }
+
+            if (next == null) {
+                next = helper.nextTopLevelObject();
             }
 
             return next != null;

@@ -17,12 +17,10 @@ import org.xmlobjects.gml.model.geometry.AbstractGeometry;
 import org.xmlobjects.gml.model.geometry.aggregates.*;
 import org.xmlobjects.gml.model.geometry.complexes.CompositeSolid;
 import org.xmlobjects.gml.model.geometry.complexes.CompositeSurface;
-import org.xmlobjects.gml.model.geometry.primitives.Shell;
-import org.xmlobjects.gml.model.geometry.primitives.Solid;
-import org.xmlobjects.gml.model.geometry.primitives.SolidProperty;
-import org.xmlobjects.gml.model.geometry.primitives.SurfaceProperty;
+import org.xmlobjects.gml.model.geometry.primitives.*;
 import tools.jackson.databind.JsonNode;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +29,7 @@ public class SpaceGeometryBuilder {
     private final GeometryBuilder geometryBuilder;
     private final VerticesBuilder verticesBuilder;
     private final AppearanceBuilder appearanceBuilder;
+    private final MaterialBuilder materialBuilder;
     private final CityJSONBuilderHelper helper;
 
     SpaceGeometryBuilder(GeometryBuilder geometryBuilder, CityJSONBuilderHelper helper) {
@@ -38,6 +37,7 @@ public class SpaceGeometryBuilder {
         this.helper = helper;
         verticesBuilder = geometryBuilder.getVerticesBuilder();
         appearanceBuilder = geometryBuilder.getAppearanceBuilder();
+        materialBuilder = geometryBuilder.getMaterialBuilder();
     }
 
     void build(AbstractSpace object, JsonNode node, BoundaryFilter filter, Map<Integer, MultiSurfaceProvider> providers) {
@@ -49,22 +49,36 @@ public class SpaceGeometryBuilder {
 
         for (int lod = 0; lod < 4; lod++) {
             List<JsonNode> geometries = geometriesByLod.getOrDefault(lodMapper.getMappingFor(lod), Collections.emptyList());
+            List<SurfaceProperty> surfaces = new ArrayList<>();
+            List<SolidProperty> solids = new ArrayList<>();
+            List<CurveProperty> curves = new ArrayList<>();
+
             for (JsonNode element : geometries) {
                 geometryBuilder.getGeometry(object, geometryObject, element, lod, filter, appearanceBuilder, verticesBuilder);
 
                 if (geometryObject.isSetGeometry()) {
-                    addGeometry(object, geometryObject.getGeometry(), lod, providers);
+                    if (lod == 0
+                            && geometryObject.getGeometry() instanceof MultiPoint multiPoint
+                            && multiPoint.getPointMember().size() == 1) {
+                        object.setLod0Point(multiPoint.getPointMember().get(0));
+                    }
+
+                    collectMembers(geometryObject, surfaces, solids, curves);
                     if (geometryObject.hasBoundaries()) {
                         for (AbstractSpaceBoundary boundary : geometryObject.getBoundaries()) {
                             object.getBoundaries().add(new AbstractSpaceBoundaryProperty(boundary));
                         }
                     }
                 } else if (geometryObject.isSetImplicitGeometry() && object instanceof AbstractOccupiedSpace space) {
-                    addImplicitGeometry(space, geometryObject.getImplicitGeometry(), lod);
+                    space.setImplicitRepresentation(lod, new ImplicitGeometryProperty(geometryObject.getImplicitGeometry()));
                 }
 
                 geometryObject.reset(true);
             }
+
+            addSurfaces(object, surfaces, solids, lod, providers);
+            addSolids(object, solids, lod);
+            addCurves(object, curves, lod);
         }
 
         if (geometryObject.hasAppearances()) {
@@ -74,41 +88,55 @@ public class SpaceGeometryBuilder {
         }
     }
 
-    private void addGeometry(AbstractSpace space, AbstractGeometry geometry, int lod, Map<Integer, MultiSurfaceProvider> providers) {
-        // convert unsupported geometry types
+    private void collectMembers(GeometryObject geometryObject, List<SurfaceProperty> surfaces, List<SolidProperty> solids, List<CurveProperty> curves) {
+        AbstractGeometry geometry = geometryObject.getGeometry();
         if (geometry instanceof CompositeSurface compositeSurface) {
-            geometry = new MultiSurface(compositeSurface.getSurfaceMembers());
-        } else if (geometry instanceof MultiSolid multiSolid) {
-            space.setSolid(lod, new SolidProperty(new CompositeSolid(multiSolid.getSolidMember())));
-        }
-
-        // assign geometries
-        if (geometry instanceof Solid solid) {
-            space.setSolid(lod, new SolidProperty(solid));
+            materialBuilder.replaceTargets(geometry, compositeSurface.getSurfaceMembers(), geometryObject);
+            surfaces.addAll(compositeSurface.getSurfaceMembers());
         } else if (geometry instanceof MultiSurface multiSurface) {
-            if (helper.getTargetCityGMLVersion() != CityGMLVersion.v3_0
-                    || multiSurface.getSurfaceMember().stream().anyMatch(SurfaceProperty::isSetInlineObject)) {
-                if (lod == 1) {
-                    if (providers.containsKey(1)) {
-                        providers.get(1).set(new MultiSurfaceProperty(multiSurface));
-                    } else {
-                        Solid solid = new Solid(new Shell(multiSurface.getSurfaceMember()));
-                        space.setLod1Solid(new SolidProperty(solid));
-                    }
-                } else {
-                    space.setMultiSurface(lod, new MultiSurfaceProperty(multiSurface));
-                }
-            }
+            materialBuilder.replaceTargets(geometry, multiSurface.getSurfaceMember(), geometryObject);
+            surfaces.addAll(multiSurface.getSurfaceMember());
+        } else if (geometry instanceof CompositeSolid compositeSolid) {
+            solids.addAll(compositeSolid.getSolidMembers());
+        } else if (geometry instanceof MultiSolid multiSolid) {
+            solids.addAll(multiSolid.getSolidMember());
+        } else if (geometry instanceof Solid solid) {
+            solids.add(new SolidProperty(solid));
         } else if (geometry instanceof MultiCurve multiCurve) {
-            space.setMultiCurve(lod, new MultiCurveProperty(multiCurve));
-        } else if (lod == 0 && geometry instanceof MultiPoint multiPoint) {
-            if (multiPoint.getPointMember().size() == 1) {
-                space.setLod0Point(multiPoint.getPointMember().get(0));
-            }
+            curves.addAll(multiCurve.getCurveMember());
         }
     }
 
-    private void addImplicitGeometry(AbstractOccupiedSpace space, ImplicitGeometry implicitGeometry, int lod) {
-        space.setImplicitRepresentation(lod, new ImplicitGeometryProperty(implicitGeometry));
+    private void addSurfaces(AbstractSpace space, List<SurfaceProperty> surfaces, List<SolidProperty> solids, int lod, Map<Integer, MultiSurfaceProvider> providers) {
+        if (surfaces.isEmpty()
+                || (helper.getTargetCityGMLVersion() == CityGMLVersion.v3_0
+                && surfaces.stream().noneMatch(SurfaceProperty::isSetInlineObject))) {
+            return;
+        }
+
+        if (lod != 1) {
+            space.setMultiSurface(lod, new MultiSurfaceProperty(new MultiSurface(surfaces)));
+        } else if (providers.containsKey(1)) {
+            providers.get(1).set(new MultiSurfaceProperty(new MultiSurface(surfaces)));
+        } else if (solids.isEmpty()) {
+            // CityGML 3.0 lacks a LoD1 multi-surface, so use a solid unless the object already has one
+            solids.add(new SolidProperty(new Solid(new Shell(surfaces))));
+        }
+    }
+
+    private void addSolids(AbstractSpace space, List<SolidProperty> solids, int lod) {
+        if (!solids.isEmpty()) {
+            space.setSolid(lod, solids.size() == 1 ?
+                    new SolidProperty(solids.get(0).getObject()) :
+                    new SolidProperty(new CompositeSolid(solids)));
+        }
+    }
+
+    private void addCurves(AbstractSpace space, List<CurveProperty> curves, int lod) {
+        if (!curves.isEmpty()) {
+            MultiCurve multiCurve = new MultiCurve();
+            multiCurve.getCurveMember().addAll(curves);
+            space.setMultiCurve(lod, new MultiCurveProperty(multiCurve));
+        }
     }
 }

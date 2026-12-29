@@ -45,9 +45,13 @@ public class CityJSONSimpleReader extends CityJSONReader {
                     TopLevelIterator iterator = TopLevelIterator.of(helper, filter);
                     while (iterator.hasNext()) {
                         Map.Entry<String, JsonNode> entry = iterator.next();
-                        processCityObject(entry.getValue(), entry.getKey(), helper);
+                        addCityObject(helper.buildTopLevelObject(entry.getValue(), entry.getKey()));
                     }
 
+                    hasNext = true;
+                }
+
+                if (hasNext) {
                     if ((cityModel.isSetCityObjectMembers()
                             || cityModel.isSetFeatureMembers())
                             && helper.hasGlobalAppearances()) {
@@ -56,10 +60,6 @@ public class CityJSONSimpleReader extends CityJSONReader {
                         }
                     }
 
-                    hasNext = true;
-                }
-
-                if (hasNext) {
                     if (metadata != null && metadata.isSetGeographicalExtent()) {
                         List<Double> geographicalExtent = metadata.getGeographicalExtent();
                         if (geographicalExtent.size() > 5) {
@@ -108,24 +108,8 @@ public class CityJSONSimpleReader extends CityJSONReader {
         throw new NoSuchElementException();
     }
 
-    private void processCityObject(JsonNode topLevelObject, String identifier, CityJSONBuilderHelper helper) throws CityJSONReadException, CityJSONBuildException {
-        Map<String, List<String>> children = helper.collectChildren(topLevelObject, identifier);
-        AbstractFeature object = helper.getObject(topLevelObject, AbstractFeature.class);
-        helper.removeChildren(identifier, children, !topLevelObjects.isEmpty() ?
-                new HashSet<>(topLevelObjects) :
-                Collections.emptySet());
-
-        while (!topLevelObjects.isEmpty()) {
-            String nested = topLevelObjects.pop();
-            JsonNode node = helper.getCityObjects().path(nested);
-            if (node.isObject()) {
-                processCityObject(node, nested, helper);
-                helper.getCityObjects().remove(nested);
-            }
-        }
-
+    private void addCityObject(AbstractFeature object) {
         if (object != null) {
-            object.setId(identifier);
             if (object instanceof AbstractCityObject cityObject && object instanceof TopLevelFeature) {
                 cityModel.getCityObjectMembers().add(new AbstractCityObjectProperty(cityObject));
             } else {

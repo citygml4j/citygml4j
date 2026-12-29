@@ -124,7 +124,7 @@ public abstract class AbstractTunnel extends AbstractConstruction implements Sta
     }
 
     public boolean isSetTunnelFurniture() {
-        return tunnelFurniture != null && !tunnelInstallations.isEmpty();
+        return tunnelFurniture != null && !tunnelFurniture.isEmpty();
     }
 
     public void setTunnelFurniture(List<TunnelFurnitureProperty> tunnelFurniture) {

@@ -47,6 +47,9 @@ public class TrackAdapter extends AbstractTransportationSpaceAdapter<Track> {
         while (children.hasNext()) {
             String child = children.next().asString();
             ObjectNode childNode = helper.getCityObjectNode(child);
+            if (childNode == null) {
+                continue;
+            }
 
             String type = childNode.path(Fields.TYPE).asString();
             if ("Road".equals(type) || "Track".equals(type)) {

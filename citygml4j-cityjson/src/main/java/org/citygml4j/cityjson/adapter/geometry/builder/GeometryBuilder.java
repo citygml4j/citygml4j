@@ -24,6 +24,7 @@ import org.xmlobjects.gml.model.geometry.aggregates.MultiCurveProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiSurface;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiSurfaceProperty;
 import org.xmlobjects.gml.model.geometry.complexes.CompositeSurface;
+import org.xmlobjects.gml.model.geometry.primitives.CurveProperty;
 import org.xmlobjects.gml.model.geometry.primitives.SurfaceProperty;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -56,9 +57,9 @@ public class GeometryBuilder {
         appearanceBuilder = new AppearanceBuilder(appearance, helper);
         templatesAppearanceBuilder = new AppearanceBuilder(templatesAppearance, helper);
 
+        materialBuilder = new MaterialBuilder(helper);
         spaceGeometryBuilder = new SpaceGeometryBuilder(this, helper);
         semanticsBuilder = new SemanticsBuilder(helper);
-        materialBuilder = new MaterialBuilder(helper);
         textureBuilder = new TextureBuilder(helper);
 
         templateInfo = new TemplateInfo(helper.getOrPutArray(Fields.TEMPLATES, templates));
@@ -78,6 +79,10 @@ public class GeometryBuilder {
 
     public AppearanceBuilder getTemplatesAppearanceBuilder() {
         return templatesAppearanceBuilder;
+    }
+
+    MaterialBuilder getMaterialBuilder() {
+        return materialBuilder;
     }
 
     public boolean isTransformTemplateGeometries() {
@@ -157,11 +162,10 @@ public class GeometryBuilder {
 
                 if (geometryObject.getGeometry() != null && builder instanceof SurfaceProvider provider) {
                     List<SurfaceProperty> surfaces = provider.getSurfaces();
-                    materialBuilder.build(geometry.path(Fields.MATERIAL), surfaces, appearanceBuilder, geometryObject);
-                    textureBuilder.build(geometry.path(Fields.TEXTURE), surfaces, appearanceBuilder, geometryObject);
+                    materialBuilder.build(geometry, surfaces, appearanceBuilder, geometryObject);
+                    textureBuilder.build(geometry, surfaces, appearanceBuilder, geometryObject);
                     if (object instanceof AbstractSpace space) {
-                        JsonNode semantics = geometry.path(Fields.SEMANTICS);
-                        semanticsBuilder.build(space, semantics, filter, surfaces, lod, geometryObject);
+                        semanticsBuilder.build(space, geometry, filter, surfaces, lod, geometryObject);
                     }
                 }
             }
@@ -203,24 +207,32 @@ public class GeometryBuilder {
     public void addGeometries(AbstractThematicSurface boundary, JsonNode geometries) {
         Map<Integer, List<GeometryObject>> geometryObjects = getGeometries(boundary, geometries, null);
         for (int lod = 0; lod < 4; lod++) {
+            List<SurfaceProperty> surfaces = new ArrayList<>();
+            List<CurveProperty> curves = new ArrayList<>();
             for (GeometryObject geometryObject : geometryObjects.getOrDefault(lod, Collections.emptyList())) {
-                if (lod == 0 && geometryObject.getGeometry() instanceof MultiCurve multiCurve) {
-                    boundary.setLod0MultiCurve(new MultiCurveProperty(multiCurve));
-                } else {
-                    AbstractGeometry geometry = geometryObject.getGeometry();
-                    if (geometry instanceof CompositeSurface compositeSurface) {
-                        geometry = new MultiSurface(compositeSurface.getSurfaceMembers());
-                    }
-
-                    if (geometry instanceof MultiSurface multiSurface) {
-                        boundary.setMultiSurface(lod, new MultiSurfaceProperty(multiSurface));
-                        if (geometryObject.hasAppearances()) {
-                            for (Appearance appearance : geometryObject.getAppearances()) {
-                                boundary.getAppearances().add(new AbstractAppearanceProperty(appearance));
-                            }
-                        }
+                AbstractGeometry geometry = geometryObject.getGeometry();
+                if (lod == 0 && geometry instanceof MultiCurve multiCurve) {
+                    curves.addAll(multiCurve.getCurveMember());
+                } else if (geometry instanceof CompositeSurface || geometry instanceof MultiSurface) {
+                    List<SurfaceProperty> members = geometry instanceof CompositeSurface compositeSurface ?
+                            compositeSurface.getSurfaceMembers() :
+                            ((MultiSurface) geometry).getSurfaceMember();
+                    materialBuilder.replaceTargets(geometry, members, geometryObject);
+                    surfaces.addAll(members);
+                    for (Appearance appearance : geometryObject.getAppearances()) {
+                        boundary.getAppearances().add(new AbstractAppearanceProperty(appearance));
                     }
                 }
+            }
+
+            if (!curves.isEmpty()) {
+                MultiCurve multiCurve = new MultiCurve();
+                multiCurve.getCurveMember().addAll(curves);
+                boundary.setLod0MultiCurve(new MultiCurveProperty(multiCurve));
+            }
+
+            if (!surfaces.isEmpty()) {
+                boundary.setMultiSurface(lod, new MultiSurfaceProperty(new MultiSurface(surfaces)));
             }
         }
     }

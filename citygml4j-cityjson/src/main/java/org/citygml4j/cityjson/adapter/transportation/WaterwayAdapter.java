@@ -45,6 +45,10 @@ public class WaterwayAdapter extends AbstractTransportationSpaceAdapter<Waterway
         while (children.hasNext()) {
             String child = children.next().asString();
             ObjectNode childNode = helper.getCityObjectNode(child);
+            if (childNode == null) {
+                continue;
+            }
+
             if ("Waterway".equals(childNode.path(Fields.TYPE).asString())) {
                 String classifier = childNode.path(Fields.ATTRIBUTES).path("class").asString();
                 if ("Section".equalsIgnoreCase(classifier)) {

@@ -30,6 +30,7 @@ import org.citygml4j.core.model.CityGMLVersion;
 import org.citygml4j.core.model.ade.ADEObject;
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.core.*;
+import org.citygml4j.core.model.landuse.LandUse;
 import org.xmlobjects.gml.model.base.AbstractGML;
 import org.xmlobjects.gml.model.basictypes.Code;
 import org.xmlobjects.gml.util.id.DefaultIdCreator;
@@ -50,6 +51,9 @@ public class CityJSONBuilderHelper {
     private final CityJSONContext context;
     private final Map<Class<?>, JsonObjectBuilder<?>> builderCache = new IdentityHashMap<>();
 
+    private final Set<String> topLevelObjects = new LinkedHashSet<>();
+    private final Set<String> attachedObjects = new HashSet<>();
+    private final Deque<String> recentlyAttached = new ArrayDeque<>();
     private ObjectNode cityObjects;
     private GeometryBuilder geometryBuilder;
 
@@ -298,10 +302,16 @@ public class CityJSONBuilderHelper {
 
     public AbstractGenericAttribute<?> getGenericAttribute(String name, JsonNode node) throws CityJSONBuildException, CityJSONReadException {
         GenericAttributeType type = genericAttributeTypes.getType(name);
+        if (type == GenericAttributeType.INT_ATTRIBUTE && node.isNumber() && !node.canConvertToInt()) {
+            type = null;
+        }
+
         if (type == null) {
             if (node.isNumber()) {
                 if (node.isIntegralNumber()) {
-                    type = GenericAttributeType.INT_ATTRIBUTE;
+                    type = node.canConvertToInt() ?
+                            GenericAttributeType.INT_ATTRIBUTE :
+                            GenericAttributeType.STRING_ATTRIBUTE;
                 } else {
                     type = GenericAttributeType.DOUBLE_ATTRIBUTE;
                 }
@@ -392,7 +402,82 @@ public class CityJSONBuilderHelper {
     }
 
     public void buildAsTopLevelObject(String identifier) {
-        reader.buildAsTopLevelObject(identifier);
+        if (identifier != null && !identifier.isEmpty()) {
+            topLevelObjects.add(identifier);
+        }
+    }
+
+    AbstractFeature buildTopLevelObject(JsonNode node, String identifier) throws CityJSONBuildException, CityJSONReadException {
+        AbstractFeature object = getObject(node, AbstractFeature.class);
+        removeAttachedObjects();
+        if (object != null) {
+            object.setId(identifier);
+        }
+
+        return object;
+    }
+
+    Map.Entry<String, JsonNode> nextTopLevelObject() {
+        while (!topLevelObjects.isEmpty()) {
+            String identifier = topLevelObjects.iterator().next();
+            if (isUnread(identifier)) {
+                // read parents first because they might take over the object
+                String topLevel = findTopLevelObject(identifier, new HashSet<>());
+                topLevelObjects.remove(topLevel);
+                return Map.entry(topLevel, cityObjects.remove(topLevel));
+            } else {
+                topLevelObjects.remove(identifier);
+            }
+        }
+
+        return null;
+    }
+
+    private String findTopLevelObject(String identifier, Set<String> visited) {
+        if (isUnread(identifier) && visited.add(identifier)) {
+            for (JsonNode parent : cityObjects.path(identifier).path(Fields.PARENTS)) {
+                String topLevel = findTopLevelObject(parent.asString(), visited);
+                if (topLevel != null) {
+                    return topLevel;
+                }
+            }
+
+            return topLevelObjects.contains(identifier) ? identifier : null;
+        }
+
+        return null;
+    }
+
+    private boolean isUnread(String identifier) {
+        return cityObjects.path(identifier).isObject() && !attachedObjects.contains(identifier);
+    }
+
+    private void setAttached(AbstractFeature object, String identifier) {
+        object.setId(identifier);
+        attachedObjects.add(identifier);
+        recentlyAttached.push(identifier);
+    }
+
+    private void removeAttachedObjects() {
+        while (!recentlyAttached.isEmpty()) {
+            // keep objects that might be shared with another parent
+            String identifier = recentlyAttached.pop();
+            if (!hasRemainingParent(identifier)) {
+                cityObjects.remove(identifier);
+                attachedObjects.remove(identifier);
+            }
+        }
+    }
+
+    private boolean hasRemainingParent(String identifier) {
+        for (JsonNode parent : cityObjects.path(identifier).path(Fields.PARENTS)) {
+            JsonNode object = cityObjects.path(parent.asString());
+            if (object.isObject() && !"CityObjectGroup".equals(object.path(Fields.TYPE).asString())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public ObjectNode getCityObjectNode(String identifier) {
@@ -411,7 +496,7 @@ public class CityJSONBuilderHelper {
     public <T extends AbstractFeature> T getCityObject(String identifier, Class<T> type) throws CityJSONBuildException, CityJSONReadException {
         T cityObject = getObject(cityObjects.get(identifier), type);
         if (cityObject != null) {
-            cityObject.setId(identifier);
+            setAttached(cityObject, identifier);
         }
 
         return cityObject;
@@ -486,8 +571,8 @@ public class CityJSONBuilderHelper {
                 processAttributes(attributes, object, node);
             }
 
-            // process remaining children
-            if (isCityObject && !(object instanceof ADEObject)) {
+            // process remaining children, a land use is a city object although it is read like a semantic surface
+            if ((isCityObject || object instanceof LandUse) && !(object instanceof ADEObject)) {
                 processChildren(node);
             }
 
@@ -525,12 +610,34 @@ public class CityJSONBuilderHelper {
 
     private void processChildren(JsonNode node) throws CityJSONBuildException, CityJSONReadException {
         for (JsonNode child : node.path(Fields.CHILDREN)) {
-            String type = getCityObjectType(child.asString());
-            JsonObjectBuilder<?> childBuilder = context.getBuilder(type, version);
-            if (childBuilder != null) {
-                processObject(getCityObjectNode(child.asString()), childBuilder);
+            String identifier = child.asString();
+            ObjectNode childNode = getCityObjectNode(identifier);
+            if (childNode != null && !processADEChild(childNode, identifier)) {
+                if (reader.filter == null || reader.filter.accept(getCityObjectType(identifier))) {
+                    buildAsTopLevelObject(identifier);
+                }
             }
         }
+    }
+
+    private boolean processADEChild(ObjectNode node, String identifier) throws CityJSONBuildException, CityJSONReadException {
+        JsonObjectBuilder<ADEObject> builder = context.getBuilder(getCityObjectType(identifier), version, ADEObject.class);
+        if (builder != null) {
+            // use a copy because the node is read again if the object does not attach itself to its parent
+            ObjectNode copy = node.objectNode();
+            copy.setAll(node);
+            if (node.path(Fields.CHILDREN).isArray()) {
+                copy.set(Fields.CHILDREN, node.path(Fields.CHILDREN).deepCopy());
+            }
+
+            ADEObject object = processObject(copy, builder);
+            if (object.getParent() != null && object instanceof AbstractFeature feature) {
+                setAttached(feature, identifier);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public <T> JsonObjectBuilder<T> getOrCreateBuilder(Class<? extends JsonObjectBuilder<T>> type) throws CityJSONBuildException {
@@ -548,44 +655,14 @@ public class CityJSONBuilderHelper {
         }
     }
 
-    Map<String, List<String>> collectChildren(JsonNode parent, String parentId) {
-        Map<String, List<String>> children = new HashMap<>();
-        collectChildren(parent, parentId, children);
-        return children;
-    }
-
-    private void collectChildren(JsonNode parent, String parentId, Map<String, List<String>> children) {
-        JsonNode childIds = parent.path(Fields.CHILDREN);
-        if (childIds.isArray() && !childIds.isEmpty() && !children.containsKey(parentId)) {
-            List<String> ids = new ArrayList<>(childIds.size());
-            children.put(parentId, ids);
-            for (JsonNode element : childIds) {
-                String childId = element.asString();
-                ids.add(childId);
-                collectChildren(cityObjects.path(childId), childId, children);
+    boolean hasParentOtherThanGroup(JsonNode object) {
+        for (JsonNode parent : object.path(Fields.PARENTS)) {
+            if (!"CityObjectGroup".equals(getCityObjectType(parent.asString()))) {
+                return true;
             }
         }
-    }
 
-    void removeChildren(String parentId, Map<String, List<String>> children, Set<String> retain) {
-        for (String childId : children.getOrDefault(parentId, Collections.emptyList())) {
-            if (!retain.contains(childId)) {
-                JsonNode child = cityObjects.path(childId);
-                JsonNode parents = child.path(Fields.PARENTS);
-                if (parents.size() > 1) {
-                    Iterator<JsonNode> iter = parents.values().iterator();
-                    while (iter.hasNext()) {
-                        if (parentId.equals(iter.next().asString())) {
-                            iter.remove();
-                            break;
-                        }
-                    }
-                } else {
-                    cityObjects.remove(childId);
-                    removeChildren(childId, children, retain);
-                }
-            }
-        }
+        return false;
     }
 
     private Attributes createAttributes(ObjectNode node) {

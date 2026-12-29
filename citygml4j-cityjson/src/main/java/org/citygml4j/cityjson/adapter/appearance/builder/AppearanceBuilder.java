@@ -31,12 +31,12 @@ public class AppearanceBuilder {
     }
 
     public X3DMaterial getOrCreateMaterial(int index, String theme, AppearanceInfo appearanceInfo) {
-        X3DMaterial material = appearanceInfo.getMaterial(index);
+        X3DMaterial material = appearanceInfo.getMaterial(materials, index, theme);
         if (material == null) {
             try {
                 material = helper.getObjectUsingBuilder(materials.get(index), X3DMaterialAdapter.class);
                 addToAppearance(material, theme, appearanceInfo);
-                appearanceInfo.addMaterial(index, material);
+                appearanceInfo.addMaterial(materials, index, theme, material);
             } catch (Exception e) {
                 //
             }
@@ -46,12 +46,12 @@ public class AppearanceBuilder {
     }
 
     public ParameterizedTexture getOrCreateTexture(int index, String theme, AppearanceInfo appearanceInfo) {
-        ParameterizedTexture texture = appearanceInfo.getTexture(index);
+        ParameterizedTexture texture = appearanceInfo.getTexture(textures, index, theme);
         if (texture == null) {
             try {
                 texture = helper.getObjectUsingBuilder(textures.get(index), ParameterizedTextureAdapter.class);
                 addToAppearance(texture, theme, appearanceInfo);
-                appearanceInfo.addTexture(index, texture);
+                appearanceInfo.addTexture(textures, index, theme, texture);
             } catch (Exception e) {
                 //
             }

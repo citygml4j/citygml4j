@@ -8,16 +8,33 @@ package org.citygml4j.cityjson.adapter.appearance.builder;
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.appearance.ParameterizedTexture;
 import org.citygml4j.core.model.appearance.X3DMaterial;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class AppearanceInfo {
     private final Map<String, Appearance> appearances = new HashMap<>();
-    private Map<Integer, X3DMaterial> materials;
-    private Map<Integer, ParameterizedTexture> textures;
+    private Map<Key, X3DMaterial> materials;
+    private Map<Key, ParameterizedTexture> textures;
+
+    private record Key(JsonNode source, int index, String theme) {
+        @Override
+        public boolean equals(Object object) {
+            return object instanceof Key key
+                    && source == key.source
+                    && index == key.index
+                    && theme.equals(key.theme);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(index, theme);
+        }
+    }
 
     public List<Appearance> getAppearances() {
         return new ArrayList<>(appearances.values());
@@ -35,27 +52,27 @@ public class AppearanceInfo {
         appearances.put(theme, appearance);
     }
 
-    X3DMaterial getMaterial(int index) {
-        return materials != null ? materials.get(index) : null;
+    X3DMaterial getMaterial(JsonNode source, int index, String theme) {
+        return materials != null ? materials.get(new Key(source, index, theme)) : null;
     }
 
-    void addMaterial(int index, X3DMaterial material) {
+    void addMaterial(JsonNode source, int index, String theme, X3DMaterial material) {
         if (materials == null) {
             materials = new HashMap<>();
         }
 
-        materials.put(index, material);
+        materials.put(new Key(source, index, theme), material);
     }
 
-    ParameterizedTexture getTexture(int index) {
-        return textures != null ? textures.get(index) : null;
+    ParameterizedTexture getTexture(JsonNode source, int index, String theme) {
+        return textures != null ? textures.get(new Key(source, index, theme)) : null;
     }
 
-    void addTexture(int index, ParameterizedTexture texture) {
+    void addTexture(JsonNode source, int index, String theme, ParameterizedTexture texture) {
         if (textures == null) {
             textures = new HashMap<>();
         }
 
-        textures.put(index, texture);
+        textures.put(new Key(source, index, theme), texture);
     }
 }

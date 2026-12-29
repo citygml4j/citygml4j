@@ -84,7 +84,7 @@ public class TemplateGeometryBuilder extends GeometryObjectBuilder {
                 geometryObject.setAppearanceInfo(templateInfo.getAppearanceInfo());
             }
 
-            geometryBuilder.getGeometry(object, geometryObject, templateInfo.getTemplate(index), lod, filter,
+            geometryBuilder.getGeometry(object, geometryObject, templateInfo.getTemplate(index), lod, type -> false,
                     templatesAppearanceBuilder, templatesVerticesBuilder);
 
             if (geometryObject.isSetGeometry()) {

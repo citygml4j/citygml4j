@@ -46,6 +46,10 @@ public class RoadAdapter extends AbstractTransportationSpaceAdapter<Road> implem
         while (children.hasNext()) {
             String child = children.next().asString();
             ObjectNode childNode = helper.getCityObjectNode(child);
+            if (childNode == null) {
+                continue;
+            }
+
             if ("Road".equals(childNode.path(Fields.TYPE).asString())) {
                 String classifier = childNode.path(Fields.ATTRIBUTES).path("class").asString();
                 if ("Section".equalsIgnoreCase(classifier)) {

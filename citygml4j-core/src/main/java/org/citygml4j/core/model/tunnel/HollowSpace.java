@@ -91,7 +91,7 @@ public class HollowSpace extends AbstractUnoccupiedSpace implements StandardObje
     }
 
     public boolean isSetTunnelFurniture() {
-        return tunnelFurniture != null && !tunnelInstallations.isEmpty();
+        return tunnelFurniture != null && !tunnelFurniture.isEmpty();
     }
 
     public void setTunnelFurniture(List<TunnelFurnitureProperty> tunnelFurniture) {

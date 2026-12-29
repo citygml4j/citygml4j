@@ -32,26 +32,17 @@ public class CityJSONChunkReader extends CityJSONReader {
     public boolean hasNext() throws CityJSONReadException {
         if (next == null) {
             try {
-                while (next == null && !topLevelObjects.isEmpty()) {
-                    String nested = topLevelObjects.pop();
-                    JsonNode node = helper.getCityObjects().path(nested);
-                    if (node.isObject()) {
-                        next = processCityObject(node, nested);
-                        helper.getCityObjects().remove(nested);
-                    }
-                }
-
                 while (next == null && updateTopLevelIterator()) {
                     if (iterator.hasNext()) {
                         Map.Entry<String, JsonNode> entry = iterator.next();
-                        next = processCityObject(entry.getValue(), entry.getKey());
+                        next = helper.buildTopLevelObject(entry.getValue(), entry.getKey());
                     }
                 }
 
                 while (next == null && globalAppearances != null && !globalAppearances.isEmpty()) {
                     next = globalAppearances.pop();
                 }
-            } catch (CityJSONBuildException e) {
+            } catch (CityJSONBuildException | JacksonException e) {
                 throw new CityJSONReadException("Caused by:", e);
             }
         }
@@ -87,20 +78,6 @@ public class CityJSONChunkReader extends CityJSONReader {
                 globalAppearances.clear();
             }
         }
-    }
-
-    private AbstractFeature processCityObject(JsonNode topLevelObject, String identifier) throws CityJSONReadException, CityJSONBuildException {
-        Map<String, List<String>> children = helper.collectChildren(topLevelObject, identifier);
-        AbstractFeature object = helper.getObject(topLevelObject, AbstractFeature.class);
-        helper.removeChildren(identifier, children, !topLevelObjects.isEmpty() ?
-                new HashSet<>(topLevelObjects) :
-                Collections.emptySet());
-
-        if (object != null) {
-            object.setId(identifier);
-        }
-
-        return object;
     }
 
     private boolean updateTopLevelIterator() throws CityJSONReadException {

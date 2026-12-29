@@ -16,7 +16,6 @@ import org.xmlobjects.gml.model.geometry.primitives.SurfaceProperty;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -27,13 +26,13 @@ public class TextureBuilder {
         this.helper = helper;
     }
 
-    void build(JsonNode textures, List<SurfaceProperty> geometries, AppearanceBuilder appearanceBuilder, GeometryObject geometryObject) {
+    void build(JsonNode geometry, List<SurfaceProperty> geometries, AppearanceBuilder appearanceBuilder, GeometryObject geometryObject) {
         TextureVerticesBuilder textureVerticesBuilder = appearanceBuilder.getTextureVerticesBuilder();
-        for (Map.Entry<String, JsonNode> entry : textures.properties()) {
-            List<JsonNode> flatValues = flatValues(entry.getValue().path(Fields.VALUES));
+        for (Map.Entry<String, JsonNode> entry : geometry.path(Fields.TEXTURE).properties()) {
+            List<JsonNode> values = SurfaceValues.ofRings(entry.getValue().path(Fields.VALUES), geometry);
 
-            for (int index = 0; index < flatValues.size() && index < geometries.size(); index++) {
-                JsonNode surface = flatValues.get(index);
+            for (int index = 0; index < values.size() && index < geometries.size(); index++) {
+                JsonNode surface = values.get(index);
                 Polygon polygon = (Polygon) geometries.get(index).getObject();
 
                 ParameterizedTexture texture = null;
@@ -89,25 +88,5 @@ public class TextureBuilder {
         return linearRing != null ?
                 new RingReference("#" + helper.getOrCreateId(linearRing)) :
                 null;
-    }
-
-    private List<JsonNode> flatValues(JsonNode values) {
-        List<JsonNode> flatValues = new ArrayList<>();
-        flatValues(values, flatValues);
-        return flatValues;
-    }
-
-    private void flatValues(JsonNode texture, List<JsonNode> values) {
-        if (texture.path(0).isArray()
-                && texture.get(0).path(0).isArray()
-                && texture.get(0).get(0).path(0).isValueNode()) {
-            for (JsonNode element : texture) {
-                values.add(element);
-            }
-        } else {
-            for (JsonNode element : texture) {
-                flatValues(element, values);
-            }
-        }
     }
 }

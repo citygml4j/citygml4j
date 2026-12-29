@@ -40,7 +40,8 @@ public class SemanticsBuilder {
         this.helper = helper;
     }
 
-    void build(AbstractSpace object, JsonNode node, BoundaryFilter filter, List<SurfaceProperty> geometries, int lod, GeometryObject geometryObject) {
+    void build(AbstractSpace object, JsonNode geometry, BoundaryFilter filter, List<SurfaceProperty> geometries, int lod, GeometryObject geometryObject) {
+        JsonNode node = geometry.path(Fields.SEMANTICS);
         JsonNode values = node.path(Fields.VALUES);
         JsonNode surfaces = node.path(Fields.SURFACES);
         if (!values.isArray() || !surfaces.isArray()) {
@@ -54,19 +55,33 @@ public class SemanticsBuilder {
         Map<Integer, AbstractThematicSurface> boundaries = new HashMap<>();
 
         createBoundaries((ArrayNode) surfaces, boundaries, filter);
-        assignGeometries(boundaries, (ArrayNode) values, geometries, lod);
-        rebuildHierarchies((ArrayNode) surfaces, boundaries);
-        cleanupBoundaries((ArrayNode) surfaces, filter, boundaries);
+        Map<Integer, AbstractThematicSurface> topLevel = new HashMap<>(boundaries);
+        rebuildHierarchies((ArrayNode) surfaces, topLevel, filter);
+        cleanupBoundaries((ArrayNode) surfaces, filter, topLevel, boundaries);
+        assignGeometries(boundaries, SurfaceValues.of(values, geometry, geometries.size()), geometries, lod);
+        topLevel.values().removeIf(boundary -> isEmpty(boundary, lod));
 
-        if (!boundaries.isEmpty()) {
-            geometryObject.setBoundaries(new ArrayList<>(boundaries.values()));
+        if (!topLevel.isEmpty()) {
+            geometryObject.setBoundaries(new ArrayList<>(topLevel.values()));
         }
+    }
+
+    private boolean isEmpty(AbstractThematicSurface boundary, int lod) {
+        if (boundary instanceof AbstractConstructionSurface constructionSurface
+                && constructionSurface.isSetFillingSurfaces()) {
+            constructionSurface.getFillingSurfaces().removeIf(property -> isEmpty(property.getObject(), lod));
+            if (constructionSurface.isSetFillingSurfaces()) {
+                return false;
+            }
+        }
+
+        return boundary.getMultiSurface(lod) == null;
     }
 
     private void createBoundaries(ArrayNode surfaces, Map<Integer, AbstractThematicSurface> boundaries, BoundaryFilter filter) {
         for (int i = 0; i < surfaces.size(); i++) {
             try {
-                JsonNode surface = surfaces.get(i);
+                JsonNode surface = surfaces.get(i).deepCopy();
                 String type = surface.path(Fields.TYPE).asString();
 
                 AbstractThematicSurface boundary = helper.getObject(type, surface, AbstractThematicSurface.class);
@@ -86,12 +101,12 @@ public class SemanticsBuilder {
         }
     }
 
-    private void rebuildHierarchies(ArrayNode surfaces, Map<Integer, AbstractThematicSurface> boundaries) {
+    private void rebuildHierarchies(ArrayNode surfaces, Map<Integer, AbstractThematicSurface> boundaries, BoundaryFilter filter) {
         for (int i = 0; i < surfaces.size(); i++) {
             JsonNode surface = surfaces.get(i);
             AbstractThematicSurface boundary = boundaries.get(i);
 
-            if (boundary instanceof AbstractConstructionSurface constructionSurface) {
+            if (boundary instanceof AbstractConstructionSurface constructionSurface && filter.isValidBoundary(boundary)) {
                 for (JsonNode element : surface.path(Fields.CHILDREN)) {
                     int index = element.asInt(-1);
                     AbstractThematicSurface child = boundaries.get(index);
@@ -104,7 +119,7 @@ public class SemanticsBuilder {
                 }
             } else if (boundary instanceof AbstractFillingSurface fillingSurface) {
                 AbstractThematicSurface parent = boundaries.get(surface.path(Fields.PARENT).asInt(-1));
-                if (parent instanceof AbstractConstructionSurface constructionSurface) {
+                if (parent instanceof AbstractConstructionSurface constructionSurface && filter.isValidBoundary(parent)) {
                     constructionSurface
                             .getFillingSurfaces()
                             .add(new AbstractFillingSurfaceProperty(fillingSurface));
@@ -114,8 +129,8 @@ public class SemanticsBuilder {
         }
     }
 
-    private void cleanupBoundaries(ArrayNode surfaces, BoundaryFilter filter, Map<Integer, AbstractThematicSurface> boundaries) {
-        List<Map.Entry<Integer, AbstractThematicSurface>> entries = boundaries.entrySet().stream()
+    private void cleanupBoundaries(ArrayNode surfaces, BoundaryFilter filter, Map<Integer, AbstractThematicSurface> topLevel, Map<Integer, AbstractThematicSurface> boundaries) {
+        List<Map.Entry<Integer, AbstractThematicSurface>> entries = topLevel.entrySet().stream()
                 .filter(e -> !filter.isValidBoundary(e.getValue()))
                 .toList();
 
@@ -128,18 +143,21 @@ public class SemanticsBuilder {
 
                     JsonNode surface = surfaces.get(entry.getKey());
                     addGenericTypeAttribute(surface.path(Fields.TYPE).asString(), boundary);
-                    entry.setValue(boundary);
+                    topLevel.put(entry.getKey(), boundary);
+                    boundaries.put(entry.getKey(), boundary);
                 }
             } else {
-                entries.forEach(entry -> boundaries.remove(entry.getKey()));
+                for (Integer index : entries.stream().map(Map.Entry::getKey).toList()) {
+                    topLevel.remove(index);
+                    boundaries.remove(index);
+                }
             }
         }
     }
 
-    private void assignGeometries(Map<Integer, AbstractThematicSurface> boundaries, ArrayNode values, List<SurfaceProperty> geometries, int lod) {
-        List<Integer> flatValues = flatValues(values);
-        for (int index = 0; index < flatValues.size() && index < geometries.size(); index++) {
-            int value = flatValues.get(index);
+    private void assignGeometries(Map<Integer, AbstractThematicSurface> boundaries, List<JsonNode> values, List<SurfaceProperty> geometries, int lod) {
+        for (int index = 0; index < values.size() && index < geometries.size(); index++) {
+            int value = values.get(index).asInt(-1);
 
             AbstractThematicSurface boundary = boundaries.get(value);
             if (boundary != null && isAvailableForLod(boundary, lod)) {
@@ -152,8 +170,6 @@ public class SemanticsBuilder {
                 }
             }
         }
-
-        boundaries.values().removeIf(boundary -> boundary.getMultiSurface(lod) == null);
     }
 
     private MultiSurface getOrCreateMultiSurface(AbstractThematicSurface boundary, int lod) {
@@ -185,22 +201,6 @@ public class SemanticsBuilder {
             }
 
             return lod >= 2 && lod < 4;
-        }
-    }
-
-    private List<Integer> flatValues(ArrayNode values) {
-        List<Integer> flatValues = new ArrayList<>();
-        flatValues(values, flatValues);
-        return flatValues;
-    }
-
-    private void flatValues(ArrayNode values, List<Integer> flatValues) {
-        for (JsonNode value : values) {
-            if (value.isArray()) {
-                flatValues((ArrayNode) value, flatValues);
-            } else {
-                flatValues.add(value.asInt(-1));
-            }
         }
     }
 
