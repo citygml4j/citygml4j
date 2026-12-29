@@ -13,6 +13,8 @@ import org.xmlobjects.gml.model.geometry.aggregates.MultiSurfaceProperty;
 public class ExtendedSpaceGeometry extends ADEOfAbstractSpace {
     @LevelOfDetail(1)
     MultiSurfaceProperty lod1MultiSurface;
+    @LevelOfDetail(4)
+    MultiSurfaceProperty lod4MultiSurface;
 
     public MultiSurfaceProperty getLod1MultiSurface() {
         return lod1MultiSurface;
@@ -22,10 +24,22 @@ public class ExtendedSpaceGeometry extends ADEOfAbstractSpace {
         this.lod1MultiSurface = asChild(lod1MultiSurface);
     }
 
+    public MultiSurfaceProperty getLod4MultiSurface() {
+        return lod4MultiSurface;
+    }
+
+    public void setLod4MultiSurface(MultiSurfaceProperty lod4MultiSurface) {
+        this.lod4MultiSurface = asChild(lod4MultiSurface);
+    }
+
     @Override
     public void updateGeometryInfo(GeometryInfo geometryInfo) {
         if (lod1MultiSurface != null) {
             geometryInfo.addGeometry(1, lod1MultiSurface);
+        }
+
+        if (lod4MultiSurface != null) {
+            geometryInfo.addGeometry(4, lod4MultiSurface);
         }
     }
 }

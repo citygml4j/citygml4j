@@ -114,15 +114,20 @@ public class SpaceGeometryBuilder {
                         multiSurface = getOrSetMultiSurface(space.getLod0MultiSurface(), space::setLod0MultiSurface);
                         break;
                     case 1:
-                        ExtendedSpaceGeometry geometry = new ExtendedSpaceGeometry();
-                        multiSurface = getOrSetMultiSurface(geometry.getLod1MultiSurface(), geometry::setLod1MultiSurface);
-                        space.addADEProperty(geometry);
+                        ExtendedSpaceGeometry lod1Geometry = new ExtendedSpaceGeometry();
+                        multiSurface = getOrSetMultiSurface(lod1Geometry.getLod1MultiSurface(), lod1Geometry::setLod1MultiSurface);
+                        space.addADEProperty(lod1Geometry);
                         break;
                     case 2:
                         multiSurface = getOrSetMultiSurface(space.getLod2MultiSurface(), space::setLod2MultiSurface);
                         break;
                     case 3:
                         multiSurface = getOrSetMultiSurface(space.getLod3MultiSurface(), space::setLod3MultiSurface);
+                        break;
+                    case 4:
+                        ExtendedSpaceGeometry lod4Geometry = new ExtendedSpaceGeometry();
+                        multiSurface = getOrSetMultiSurface(lod4Geometry.getLod4MultiSurface(), lod4Geometry::setLod4MultiSurface);
+                        space.addADEProperty(lod4Geometry);
                         break;
                 }
             }

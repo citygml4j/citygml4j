@@ -8,7 +8,11 @@ package org.citygml4j.cityjson.writer;
 import org.citygml4j.cityjson.CityJSONContext;
 import org.citygml4j.cityjson.model.CityJSONVersion;
 import org.citygml4j.core.model.building.Building;
+import org.citygml4j.core.model.building.BuildingInstallation;
+import org.citygml4j.core.model.construction.WallSurface;
 import org.citygml4j.core.model.core.AbstractFeature;
+import org.citygml4j.core.model.core.AbstractSpace;
+import org.citygml4j.core.model.core.AbstractSpaceBoundaryProperty;
 import org.citygml4j.core.model.core.Address;
 import org.citygml4j.core.model.core.AddressProperty;
 import org.citygml4j.core.model.core.ImplicitGeometry;
@@ -22,6 +26,7 @@ import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiPoint;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiPointProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiSurface;
+import org.xmlobjects.gml.model.geometry.aggregates.MultiSurfaceProperty;
 import org.xmlobjects.gml.model.geometry.primitives.Point;
 import org.xmlobjects.gml.model.geometry.primitives.PointProperty;
 import tools.jackson.databind.JsonNode;
@@ -109,6 +114,22 @@ class CityJSONWriterTest {
         JsonNode addresses = json.path("CityObjects").path("b1").path("address");
         assertFalse(addresses.isMissingNode(), json.toString());
         assertTrue(addresses.get(0).has("location"), addresses.toString());
+    }
+
+    @Test
+    void lod4BoundarySurfacesAreWrittenAsLod3() throws Exception {
+        for (AbstractSpace space : List.of(new Building(), new BuildingInstallation())) {
+            WallSurface wall = new WallSurface();
+            wall.getDeprecatedProperties().setLod4MultiSurface(new MultiSurfaceProperty(template()));
+            space.setId("s1");
+            space.addBoundary(new AbstractSpaceBoundaryProperty(wall));
+
+            JsonNode geometry = write(space).path("CityObjects").path("s1").path("geometry");
+            assertEquals(1, geometry.size(), space.getClass().getSimpleName());
+            assertEquals("3", geometry.get(0).path("lod").asString());
+            assertEquals("WallSurface", geometry.get(0).path("semantics").path("surfaces").get(0).path("type").asString());
+            assertFalse(space.hasADEProperties());
+        }
     }
 
     @Test
