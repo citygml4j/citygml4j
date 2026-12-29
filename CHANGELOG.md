@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Fixed wrong CityJSON reference systems being created from URLs.
+
 ## [4.0.2] - 2026-12-27
 
 ### Changed

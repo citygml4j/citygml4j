@@ -48,6 +48,11 @@ class ReferenceSystemTest {
     }
 
     @Test
+    void parsesGmlUrl() {
+        assertRs(ReferenceSystem.parse("http://www.opengis.net/gml/srs/epsg.xml#25832"), "EPSG", "0", "25832");
+    }
+
+    @Test
     void roundTripsThroughUri() {
         for (String uri : new String[]{"http://www.opengis.net/def/crs/EPSG/0/25832",
                 "http://www.opengis.net/def/crs/OGC/1.3/CRS84"}) {
@@ -60,6 +65,7 @@ class ReferenceSystemTest {
     @Test
     void returnsNullForUnparsable() {
         assertNull(ReferenceSystem.parse("not a crs"));
+        assertNull(ReferenceSystem.parse("http://example.com/crs#1"));
         assertNull(ReferenceSystem.parse(null));
     }
 

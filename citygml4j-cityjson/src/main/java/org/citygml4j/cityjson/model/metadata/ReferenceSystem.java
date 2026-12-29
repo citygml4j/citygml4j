@@ -41,6 +41,8 @@ public class ReferenceSystem {
                 return new ReferenceSystem(matcher.group(1), matcher.group(2), matcher.group(3));
             } else if (matcher.usePattern(CityJSONPatterns.CRS_URN).matches()) {
                 return new ReferenceSystem(matcher.group(1), matcher.group(2), matcher.group(3));
+            } else if (matcher.usePattern(CityJSONPatterns.CRS_GML_URL).matches()) {
+                return new ReferenceSystem("EPSG", null, matcher.group(1));
             } else if (matcher.usePattern(CityJSONPatterns.CRS_SHORT).matches()) {
                 return new ReferenceSystem(matcher.group(1), null, matcher.group(2));
             }
