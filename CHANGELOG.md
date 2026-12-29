@@ -7,7 +7,7 @@
   vertex coordinates.
 
 ### Fixed
-- Fixed wrong CityJSON reference systems being created from URLs.
+- Fixed wrong CityJSON reference systems being created from URLs and from compound names such as `EPSG:25832+7837`.
 - Fixed LoD4 geometries of boundary surfaces being lost when writing CityJSON.
 
 ## [4.0.2] - 2026-12-27

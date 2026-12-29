@@ -13,5 +13,5 @@ public class CityJSONPatterns {
     public static final Pattern CRS_URL = Pattern.compile("^https?://www.opengis.net/def/crs/(.+?)/(.*?)/([^/]+)$");
     public static final Pattern CRS_URN = Pattern.compile("^urn:ogc:def:crs(?:,crs)?:(.+?):(.*?):([^:,]+).*");
     public static final Pattern CRS_GML_URL = Pattern.compile("^https?://www.opengis.net/gml/srs/epsg.xml#(\\d+)$");
-    public static final Pattern CRS_SHORT = Pattern.compile("^([^:/]+):([^:/]+)$");
+    public static final Pattern CRS_SHORT = Pattern.compile("^([^:/]+):([^:/+]+)(?:\\+\\d+)?$");
 }

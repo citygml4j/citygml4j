@@ -48,6 +48,11 @@ class ReferenceSystemTest {
     }
 
     @Test
+    void parsesCompoundShortFormUsingFirstCrs() {
+        assertRs(ReferenceSystem.parse("EPSG:25832+7837"), "EPSG", "0", "25832");
+    }
+
+    @Test
     void parsesGmlUrl() {
         assertRs(ReferenceSystem.parse("http://www.opengis.net/gml/srs/epsg.xml#25832"), "EPSG", "0", "25832");
     }
