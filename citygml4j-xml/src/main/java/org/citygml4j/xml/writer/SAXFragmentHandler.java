@@ -63,14 +63,13 @@ public class SAXFragmentHandler implements ContentHandler {
         if (shouldHandle)
             parent.startElement(uri, localName, qName, atts);
 
-        if (depth++ == 0 && mode == Mode.FOOTER)
-            shouldHandle = true;
+        depth++;
     }
 
     @Override
     public void endElement(String uri, String localName, String qName) throws SAXException {
-        if (--depth == 0 && mode == Mode.HEADER)
-            shouldHandle = false;
+        if (--depth == 0)
+            shouldHandle = mode == Mode.FOOTER;
 
         if (shouldHandle)
             parent.endElement(uri, localName, qName);

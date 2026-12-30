@@ -23,6 +23,7 @@
 - Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
 - Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
 - Fixed LoD4 terrain intersection curves missing in `GeometryInfo`.
+- Fixed `CityGMLChunkWriter` writing content twice that an XSLT transformation adds to the city model.
 
 ## [4.0.2] - 2026-12-27
 

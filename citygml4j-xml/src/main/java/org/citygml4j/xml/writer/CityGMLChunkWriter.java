@@ -7,6 +7,7 @@ package org.citygml4j.xml.writer;
 
 import org.citygml4j.core.model.CityGMLVersion;
 import org.citygml4j.core.model.core.*;
+import org.citygml4j.xml.adapter.ade.ADESerializerHelper;
 import org.citygml4j.xml.module.citygml.AppearanceModule;
 import org.citygml4j.xml.module.citygml.CoreModule;
 import org.citygml4j.xml.module.gml.GMLCoreModule;
@@ -31,6 +32,11 @@ public class CityGMLChunkWriter extends AbstractCityGMLWriter<CityGMLChunkWriter
         INITIAL,
         DOCUMENT_STARTED,
         CLOSED
+    }
+
+    @FunctionalInterface
+    private interface FragmentWriter {
+        void write(XMLWriter writer) throws ObjectSerializeException, XMLWriteException;
     }
 
     public CityGMLChunkWriter(XMLWriter writer, CityGMLVersion version, XMLWriterFactory factory) {
@@ -98,13 +104,30 @@ public class CityGMLChunkWriter extends AbstractCityGMLWriter<CityGMLChunkWriter
             }
         }
 
+        writeFragment(writer -> {
+            writer.writeStartElement(Element.of(namespaceURI, propertyName));
+            writer.writeObject(feature, namespaces);
+            writer.writeEndElement();
+        });
+    }
+
+    private void writeADEProperties() throws CityGMLWriteException {
+        if (cityModelInfo != null && cityModelInfo.hasADEProperties()) {
+            Element element = version == CityGMLVersion.v3_0 ?
+                    Element.of(CoreModule.v3_0.getNamespaceURI(), "adeOfCityModel") :
+                    null;
+
+            for (ADEOfCityModel property : cityModelInfo.getCityModel().getADEProperties(ADEOfCityModel.class))
+                writeFragment(writer -> ADESerializerHelper.writeADEProperty(element, property, namespaces, writer));
+        }
+    }
+
+    private void writeFragment(FragmentWriter fragmentWriter) throws CityGMLWriteException {
         CityGMLWriteException failure = null;
         try {
             XMLWriter writer = getWriter(this.writer.getContentHandler(true));
             writer.writeStartDocument();
-            writer.writeStartElement(Element.of(namespaceURI, propertyName));
-            writer.writeObject(feature, namespaces);
-            writer.writeEndElement();
+            fragmentWriter.write(writer);
             writer.writeEndDocument();
         } catch (XMLWriteException | ObjectSerializeException e) {
             failure = new CityGMLWriteException("Caused by:", e);
@@ -149,19 +172,16 @@ public class CityGMLChunkWriter extends AbstractCityGMLWriter<CityGMLChunkWriter
         if (state == State.INITIAL)
             writeHeader();
 
-        try {
-            CityModel cityModel = new CityModel();
-            if (cityModelInfo != null) {
-                cityModel.setADEProperties(cityModelInfo.getADEProperties());
-            }
+        writeADEProperties();
 
+        try {
             SAXFragmentHandler fragmentHandler = new SAXFragmentHandler(
                     writer.getContentHandler(),
                     SAXFragmentHandler.Mode.FOOTER);
 
             XMLWriter writer = getWriter(fragmentHandler);
             writer.writeStartDocument();
-            writer.writeObject(cityModel, namespaces);
+            writer.writeObject(new CityModel(), namespaces);
             writer.writeEndDocument();
         } catch (XMLWriteException | ObjectSerializeException e) {
             throw new CityGMLWriteException("Caused by:", e);
