@@ -303,6 +303,7 @@ public abstract class AbstractBuilding extends AbstractConstruction implements S
             geometryInfo.addGeometry(4, properties.getLod4MultiCurve());
             geometryInfo.addGeometry(4, properties.getLod4MultiSurface());
             geometryInfo.addGeometry(4, properties.getLod4Solid());
+            geometryInfo.addGeometry(4, properties.getLod4TerrainIntersectionCurve());
         }
     }
 }

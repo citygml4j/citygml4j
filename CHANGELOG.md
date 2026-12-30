@@ -22,6 +22,7 @@
 - Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
 - Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
 - Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
+- Fixed LoD4 terrain intersection curves missing in `GeometryInfo`.
 
 ## [4.0.2] - 2026-12-27
 

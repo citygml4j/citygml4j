@@ -113,6 +113,7 @@ public class BridgeConstructiveElement extends AbstractConstructiveElement imple
             geometryInfo.addGeometry(2, properties.getLod2Geometry());
             geometryInfo.addGeometry(3, properties.getLod3Geometry());
             geometryInfo.addGeometry(4, properties.getLod4Geometry());
+            geometryInfo.addGeometry(4, properties.getLod4TerrainIntersectionCurve());
             geometryInfo.addImplicitGeometry(4, properties.getLod4ImplicitRepresentation());
         }
     }

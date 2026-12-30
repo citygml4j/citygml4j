@@ -131,6 +131,8 @@ public class GenericOccupiedSpace extends AbstractOccupiedSpace implements TopLe
             geometryInfo.addGeometry(2, properties.getLod2Geometry());
             geometryInfo.addGeometry(3, properties.getLod3Geometry());
             geometryInfo.addGeometry(4, properties.getLod4Geometry());
+            geometryInfo.addGeometry(0, properties.getLod0TerrainIntersectionCurve());
+            geometryInfo.addGeometry(4, properties.getLod4TerrainIntersectionCurve());
             geometryInfo.addImplicitGeometry(0, properties.getLod0ImplicitRepresentation());
             geometryInfo.addImplicitGeometry(4, properties.getLod4ImplicitRepresentation());
         }
