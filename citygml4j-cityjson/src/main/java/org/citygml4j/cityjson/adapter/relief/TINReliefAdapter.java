@@ -25,9 +25,8 @@ import org.xmlobjects.gml.model.geometry.primitives.*;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.util.EnumSet;
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class TINReliefAdapter extends AbstractReliefComponentAdapter<TINRelief> {
     private final EnumSet<GeometryType> allowedTypes = EnumSet.of(GeometryType.COMPOSITE_SURFACE);
@@ -50,12 +49,14 @@ public class TINReliefAdapter extends AbstractReliefComponentAdapter<TINRelief> 
                 GeometryObject geometryObject = helper.getGeometry(object, geometry);
                 if (geometryObject != null
                         && geometryObject.getGeometry() instanceof CompositeSurface compositeSurface) {
+                    Set<String> polygons = getReferences(compositeSurface);
                     TriangulatedSurface triangulatedSurface = toTriangulatedSurface(compositeSurface);
                     if (triangulatedSurface != null) {
                         object.setLod(geometry.path(Fields.LOD).asInt(0));
                         object.setTin(new TinProperty(triangulatedSurface));
                         if (geometryObject.hasAppearances()) {
-                            addAppearances(object, geometryObject.getAppearances(), "#" + triangulatedSurface.getId());
+                            addAppearances(object, geometryObject.getAppearances(),
+                                    "#" + helper.getOrCreateId(triangulatedSurface), polygons);
                         }
                         break;
                     }
@@ -104,34 +105,48 @@ public class TINReliefAdapter extends AbstractReliefComponentAdapter<TINRelief> 
         }
     }
 
-    private void addAppearances(TINRelief object, List<Appearance> appearances, String target) {
+    private Set<String> getReferences(CompositeSurface compositeSurface) {
+        return compositeSurface.getSurfaceMembers().stream()
+                .map(property -> "#" + property.getObject().getId())
+                .collect(Collectors.toSet());
+    }
+
+    private void addAppearances(TINRelief object, List<Appearance> appearances, String target, Set<String> polygons) {
         for (Appearance appearance : appearances) {
-            Iterator<AbstractSurfaceDataProperty> iterator = appearance.getSurfaceData().iterator();
-            while (iterator.hasNext()) {
-                AbstractSurfaceData surfaceData = iterator.next().getObject();
-
-                if (surfaceData instanceof X3DMaterial material) {
-                    if (material.getTargets().size() == 1
-                            && material.getTargets().get(0).getHref().equals(target)) {
-                        continue;
-                    }
-                } else if (surfaceData instanceof ParameterizedTexture texture) {
-                    if (texture.getTextureParameterizations().size() == 1) {
-                        TextureAssociation association = texture.getTextureParameterizations().get(0).getObject();
-                        if (association != null
-                                && association.getTarget() != null
-                                && association.getTarget().getHref().equals(target)) {
-                            continue;
-                        }
-                    }
-                }
-
-                iterator.remove();
-            }
+            appearance.getSurfaceData().removeIf(property -> !(property.getObject() instanceof X3DMaterial material ?
+                    replaceTargets(material, target, polygons) :
+                    property.getObject() instanceof ParameterizedTexture texture && replaceTargets(texture, target)));
 
             if (appearance.isSetSurfaceData()) {
                 object.getAppearances().add(new AbstractAppearanceProperty(appearance));
             }
         }
+    }
+
+    private boolean replaceTargets(X3DMaterial material, String target, Set<String> polygons) {
+        Set<String> targets = material.getTargets().stream()
+                .map(GeometryReference::getHref)
+                .collect(Collectors.toSet());
+        if (targets.contains(target) || targets.containsAll(polygons)) {
+            material.getTargets().clear();
+            material.getTargets().add(new GeometryReference(target));
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    private boolean replaceTargets(ParameterizedTexture texture, String target) {
+        TexCoordList texCoordList = new TexCoordList();
+        for (TextureAssociationProperty property : texture.getTextureParameterizations()) {
+            if (property.getObject().getTextureParameterization().getObject() instanceof TexCoordList source) {
+                texCoordList.getTextureCoordinates().addAll(source.getTextureCoordinates());
+            }
+        }
+
+        texture.getTextureParameterizations().clear();
+        texture.getTextureParameterizations().add(new TextureAssociationProperty(new TextureAssociation(target,
+                new AbstractTextureParameterizationProperty(texCoordList))));
+        return texCoordList.isSetTextureCoordinates();
     }
 }

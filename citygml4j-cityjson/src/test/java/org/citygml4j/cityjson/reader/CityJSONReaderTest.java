@@ -682,6 +682,74 @@ class CityJSONReaderTest {
         }
     }
 
+    @Test
+    void texturesOfTrianglesTargetTheTriangulatedSurface() throws Exception {
+        TINRelief relief = tinRelief(",\"texture\":{\"t\":{\"values\":[[[0,0,1,2]],[[1,2,1,0]],[[0,2,0,1]]]}}");
+
+        String target = "#" + relief.getTin().getObject().getId();
+        List<LinearRing> rings = new ArrayList<>();
+        relief.getTin().getObject().accept(new ObjectWalker() {
+            @Override
+            public void visit(LinearRing ring) {
+                rings.add(ring);
+            }
+        });
+
+        // image -> ring -> first texture coordinate
+        Map<String, Map<Integer, List<Double>>> textures = new HashMap<>();
+        relief.accept(new ObjectWalker() {
+            @Override
+            public void visit(ParameterizedTexture texture) {
+                assertEquals(1, texture.getTextureParameterizations().size());
+                var association = texture.getTextureParameterizations().get(0).getObject();
+                assertEquals(target, association.getTarget().getHref());
+                TexCoordList list = assertInstanceOf(TexCoordList.class, association.getTextureParameterization().getObject());
+                list.getTextureCoordinates().forEach(coordinates -> {
+                    int index = rings.stream().map(ring -> "#" + ring.getId()).toList().indexOf(coordinates.getRing().getHref());
+                    textures.computeIfAbsent(texture.getImageURI(), k -> new HashMap<>())
+                            .put(index, coordinates.getValue().subList(0, 2));
+                });
+            }
+        });
+
+        assertEquals(Map.of(
+                "0.png", Map.of(0, List.of(0.0, 0.0), 2, List.of(1.0, 1.0)),
+                "1.png", Map.of(1, List.of(1.0, 1.0))), textures);
+    }
+
+    @Test
+    void materialSharedByAllTrianglesTargetsTheTriangulatedSurface() throws Exception {
+        TINRelief relief = tinRelief(",\"material\":{\"all\":{\"values\":[1,1,1]},\"some\":{\"values\":[0,null,0]}}");
+
+        List<String> targets = new ArrayList<>();
+        relief.accept(new ObjectWalker() {
+            @Override
+            public void visit(X3DMaterial material) {
+                material.getTargets().forEach(reference -> targets.add(reference.getHref()));
+            }
+        });
+
+        assertEquals(List.of("#" + relief.getTin().getObject().getId()), targets);
+    }
+
+    private TINRelief tinRelief(String appearance) throws Exception {
+        String json = json(object("T", "TINRelief", geometry("""
+                {"type":"CompositeSurface","lod":"2","boundaries":[%s,%s,%s]%s}""".formatted(S0, S1, S2, appearance))), """
+                ,"appearance":{"materials":[{"name":"m0"},{"name":"m1"}],
+                 "textures":[{"type":"PNG","image":"0.png"},{"type":"PNG","image":"1.png"}],
+                 "vertices-texture":[[0,0],[1,0],[1,1]]}""");
+        List<TINRelief> reliefs = new ArrayList<>();
+        read(json).values().forEach(feature -> feature.accept(new ObjectWalker() {
+            @Override
+            public void visit(TINRelief relief) {
+                reliefs.add(relief);
+            }
+        }));
+
+        assertEquals(1, reliefs.size());
+        return reliefs.get(0);
+    }
+
     private int polygons(Map<String, AbstractFeature> features) {
         int[] count = new int[1];
         features.values().forEach(feature -> feature.accept(new ObjectWalker() {
