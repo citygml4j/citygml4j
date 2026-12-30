@@ -15,6 +15,7 @@
 ### Fixed
 - Fixed wrong CityJSON reference systems being created from URLs and from compound names such as `EPSG:25832+7837`.
 - Fixed LoD4 geometries of boundary surfaces being lost when writing CityJSON.
+- Fixed `yearOfDemolition` being written with the year of construction in CityJSON 1.0.
 - Fixed the CityJSON reader failing on large integers and losing surfaces, semantics, materials and textures in
   several cases, for example the textures of TINs.
 - Fixed the CityJSON reader being slow or failing for large city object groups.

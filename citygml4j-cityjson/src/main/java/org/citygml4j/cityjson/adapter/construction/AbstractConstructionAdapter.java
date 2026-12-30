@@ -86,7 +86,7 @@ public abstract class AbstractConstructionAdapter<T extends AbstractConstruction
 
         if (object.getDateOfDemolition() != null) {
             if (version == CityJSONVersion.v1_0) {
-                attributes.put("yearOfDemolition", object.getDateOfConstruction().getYear());
+                attributes.put("yearOfDemolition", object.getDateOfDemolition().getYear());
             } else {
                 attributes.put("dateOfDemolition", object.getDateOfDemolition().format(DateTimeFormatter.ISO_LOCAL_DATE));
             }
