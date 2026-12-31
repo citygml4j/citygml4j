@@ -11,6 +11,8 @@
 - The CityJSON reader now prefers solids over surfaces in LoD1 if the city object can only have one of them.
 - The CityJSON reader now returns children that their parent cannot hold as top-level objects. These objects and the
   members of city object groups are returned after all other top-level objects.
+- `ObjectWalker` now only visits inline objects and referenced geometries. References to features and other objects
+  are no longer followed.
 
 ### Fixed
 - Fixed wrong CityJSON reference systems being created from URLs and from compound names such as `EPSG:25832+7837`.
@@ -23,11 +25,12 @@
 - Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
 - Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
 - Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
-- Fixed a `StackOverflowError` for ADE objects that refer to each other. Features and ADE objects that an
-  ADE object only refers to are no longer part of its computed envelope.
+- Fixed a `StackOverflowError` for objects that refer to each other, for example storeys and building units.
+- Fixed the computed envelope of ADE objects containing features and ADE objects that they only refer to.
 - Fixed resolving references being slow for city models with many implicit geometries sharing the same template.
 - Fixed implicit geometries of ADE objects missing in the computed envelope.
-- Fixed LoD4 surfaces of doors and windows being contained twice in `GeometryInfo`.
+- Fixed LoD4 surfaces of doors and windows and geometries of referenced features being contained multiple times in
+  `GeometryInfo`.
 - Fixed LoD4 terrain intersection curves missing in `GeometryInfo`.
 - Fixed `CityGMLChunkWriter` writing content twice that an XSLT transformation adds to the city model.
 

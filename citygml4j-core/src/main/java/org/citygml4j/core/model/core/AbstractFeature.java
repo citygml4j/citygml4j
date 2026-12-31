@@ -13,6 +13,7 @@ import org.citygml4j.core.model.deprecated.DeprecatedProperties;
 import org.citygml4j.core.model.deprecated.core.DeprecatedPropertiesOfAbstractFeature;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.core.visitor.VisitableObject;
+import org.xmlobjects.gml.model.base.AbstractInlineOrByReferenceProperty;
 import org.xmlobjects.gml.model.geometry.Envelope;
 import org.xmlobjects.gml.util.EnvelopeOptions;
 import org.xmlobjects.model.ChildList;
@@ -20,6 +21,7 @@ import org.xmlobjects.model.ChildList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public abstract class AbstractFeature extends org.xmlobjects.gml.model.feature.AbstractFeature implements CityGMLObject, VisitableObject {
@@ -108,10 +110,24 @@ public abstract class AbstractFeature extends org.xmlobjects.gml.model.feature.A
         if (!includeNestedFeatures) {
             updateGeometryInfo(geometryInfo);
         } else {
+            Set<AbstractFeature> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+            visited.add(this);
+
             accept(new ObjectWalker() {
                 @Override
                 public void visit(AbstractFeature feature) {
                     feature.updateGeometryInfo(geometryInfo);
+                }
+
+                @Override
+                public void visit(AbstractInlineOrByReferenceProperty<?> property) {
+                    if (property.getObject() instanceof AbstractFeature feature) {
+                        if (visited.add(feature)) {
+                            visitObject(feature);
+                        }
+                    } else {
+                        super.visit(property);
+                    }
                 }
             });
         }

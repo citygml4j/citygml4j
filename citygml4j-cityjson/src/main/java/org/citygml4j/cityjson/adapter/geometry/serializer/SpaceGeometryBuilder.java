@@ -85,7 +85,9 @@ public class SpaceGeometryBuilder {
 
                         @Override
                         public void visit(AbstractInlineOrByReferenceProperty<?> property) {
-                            if (property.isSetInlineObject() || property.getObject() instanceof AbstractFillingSurface) {
+                            if (property.getObject() instanceof AbstractFillingSurface fillingSurface) {
+                                visit(fillingSurface);
+                            } else if (property.isSetInlineObject()) {
                                 super.visit(property);
                             }
                         }

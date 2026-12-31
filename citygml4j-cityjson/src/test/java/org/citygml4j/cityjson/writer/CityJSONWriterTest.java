@@ -125,21 +125,38 @@ class CityJSONWriterTest {
         }
     }
 
+    private WindowSurface window(double z) {
+        LinearRing ring = new LinearRing(new DirectPositionList(List.of(
+                0.0, 0.0, z, 1.0, 0.0, z, 1.0, 1.0, z, 0.0, 0.0, z)));
+        ring.setSrsDimension(3);
+        MultiSurface multiSurface = new MultiSurface();
+        multiSurface.getSurfaceMember().add(new SurfaceProperty(new Polygon(ring)));
+        WindowSurface window = new WindowSurface();
+        window.setLod3MultiSurface(new MultiSurfaceProperty(multiSurface));
+        return window;
+    }
+
+    @Test
+    void referencedWindowsAreWritten() throws Exception {
+        AbstractFillingSurfaceProperty property = new AbstractFillingSurfaceProperty();
+        property.setReferencedObject(window(0));
+        WallSurface wall = new WallSurface();
+        wall.getFillingSurfaces().add(property);
+        Building building = new Building();
+        building.setId("b");
+        building.addBoundary(new AbstractSpaceBoundaryProperty(wall));
+
+        JsonNode geometry = write(building).path("CityObjects").path("b").path("geometry").get(0);
+        assertEquals(1, geometry.path("boundaries").size());
+    }
+
     @Test
     void windowsOfWallsLinkedByADEPropertiesAreWrittenOnce() throws Exception {
         Building building = new Building();
         building.setId("b");
         for (int i = 0; i < 2; i++) {
-            LinearRing ring = new LinearRing(new DirectPositionList(List.of(
-                    0.0, 0.0, (double) i, 1.0, 0.0, (double) i, 1.0, 1.0, (double) i, 0.0, 0.0, (double) i)));
-            ring.setSrsDimension(3);
-            MultiSurface multiSurface = new MultiSurface();
-            multiSurface.getSurfaceMember().add(new SurfaceProperty(new Polygon(ring)));
-            WindowSurface window = new WindowSurface();
-            window.setLod3MultiSurface(new MultiSurfaceProperty(multiSurface));
-
             WallSurface wall = relatedWall("w" + i, "w" + (1 - i));
-            wall.getFillingSurfaces().add(new AbstractFillingSurfaceProperty(window));
+            wall.getFillingSurfaces().add(new AbstractFillingSurfaceProperty(window(i)));
             building.addBoundary(new AbstractSpaceBoundaryProperty(wall));
         }
 

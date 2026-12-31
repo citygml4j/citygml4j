@@ -11,18 +11,20 @@ import org.citygml4j.core.model.building.*;
 import org.citygml4j.core.model.construction.WallSurface;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.AbstractSpaceBoundaryProperty;
+import org.citygml4j.core.model.core.ImplicitGeometry;
+import org.citygml4j.core.model.core.ImplicitGeometryProperty;
 import org.junit.jupiter.api.Test;
+import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiCurve;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiCurveProperty;
-import org.xmlobjects.gml.model.geometry.aggregates.MultiSurface;
-import org.xmlobjects.gml.model.geometry.aggregates.MultiSurfaceProperty;
-import org.xmlobjects.gml.model.geometry.complexes.CompositeSurface;
-import org.xmlobjects.gml.model.geometry.primitives.*;
+import org.xmlobjects.gml.model.geometry.primitives.CurveProperty;
+import org.xmlobjects.gml.model.geometry.primitives.LineString;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class ObjectWalkerADETest {
 
@@ -93,7 +95,7 @@ class ObjectWalkerADETest {
                 }
             });
         } catch (RuntimeException | StackOverflowError e) {
-            fail("Failed to walk referenced objects.", e);
+            fail("Failed to walk objects.", e);
         }
 
         return visits[0];
@@ -117,12 +119,20 @@ class ObjectWalkerADETest {
             }
         }
 
-        int visits = countWalls(building);
-        assertTrue(visits >= 8 && visits < 1000, visits + " visits");
+        assertEquals(8, countWalls(building));
     }
 
     @Test
-    void walksReferencedPartsOfFeaturesReferringToEachOther() {
+    void doesNotWalkReferencedFeatures() {
+        WallSurface wall = new WallSurface();
+        wall.addADEProperty(new RelatedSurface(new WallSurface()));
+        Building building = new Building();
+        building.addBoundary(new AbstractSpaceBoundaryProperty(wall));
+        assertEquals(1, countWalls(building));
+    }
+
+    @Test
+    void geometryInfoContainsReferencedFeaturesOnce() {
         BuildingRoom room = new BuildingRoom();
         room.setLod0MultiCurve(new MultiCurveProperty(new MultiCurve()));
         Storey storey = new Storey();
@@ -138,86 +148,23 @@ class ObjectWalkerADETest {
         unitProperty.setReferencedObject(unit);
         storey.getBuildingUnits().add(unitProperty);
 
-        List<BuildingRoom> rooms = new ArrayList<>();
-        ObjectWalker walker = new ObjectWalker() {
-            @Override
-            public void visit(BuildingRoom buildingRoom) {
-                rooms.add(buildingRoom);
-            }
-        };
-
-        // the walker can be reused
-        for (int i = 1; i <= 2; i++) {
-            unit.accept(walker);
-            assertEquals(i, rooms.size());
-        }
-
-        assertTrue(unit.getGeometryInfo(true).hasGeometries(0));
-        assertTrue(storey.getGeometryInfo(true).hasGeometries(0));
-    }
-
-    @Test
-    void walksObjectForEachReference() {
         Building building = new Building();
-        WallSurface wall = new WallSurface();
-        WallSurface other = new WallSurface();
-        wall.addADEProperty(new RelatedSurface(other));
-        wall.addADEProperty(new RelatedSurface(other));
-        building.addBoundary(new AbstractSpaceBoundaryProperty(wall));
-        assertEquals(3, countWalls(building));
-    }
+        building.getBuildingRooms().add(new BuildingRoomProperty(room));
+        building.getBuildingSubdivisions().add(new AbstractBuildingSubdivisionProperty(storey));
+        building.getBuildingSubdivisions().add(new AbstractBuildingSubdivisionProperty(unit));
 
-    private SurfaceProperty referenceTo(AbstractSurface surface) {
-        SurfaceProperty property = new SurfaceProperty();
-        property.setReferencedObject(surface);
-        return property;
-    }
-
-    private int countPolygons(AbstractFeature feature) {
-        int[] visits = new int[1];
-        feature.accept(new ObjectWalker() {
-            @Override
-            public void visit(Polygon polygon) {
-                visits[0]++;
-            }
-        });
-
-        return visits[0];
+        for (AbstractFeature feature : List.of(storey, unit, building)) {
+            assertEquals(1, feature.getGeometryInfo(true).getGeometries(0).size());
+        }
     }
 
     @Test
-    void walksSharedGeometriesIndependentOfTheStart() {
-        Polygon polygon = new Polygon();
-        Shell shell = new Shell();
-        shell.getSurfaceMembers().add(referenceTo(polygon));
-        MultiSurface multiSurface = new MultiSurface();
-        multiSurface.getSurfaceMember().add(referenceTo(polygon));
-
-        BuildingRoom room = new BuildingRoom();
-        room.setLod2Solid(new SolidProperty(new Solid(new ShellProperty(shell))));
-        room.setLod2MultiSurface(new MultiSurfaceProperty(multiSurface));
-        BuildingRoomProperty property = new BuildingRoomProperty();
-        property.setReferencedObject(room);
-        Storey storey = new Storey();
-        storey.getBuildingRooms().add(property);
-
-        assertEquals(2, countPolygons(room));
-        assertEquals(2, countPolygons(storey));
-    }
-
-    @Test
-    void walksGeometriesReferringToEachOther() {
-        CompositeSurface first = new CompositeSurface();
-        CompositeSurface second = new CompositeSurface();
-        first.getSurfaceMembers().add(new SurfaceProperty(new Polygon()));
-        first.getSurfaceMembers().add(referenceTo(second));
-        second.getSurfaceMembers().add(referenceTo(first));
-
-        MultiSurface multiSurface = new MultiSurface();
-        multiSurface.getSurfaceMember().add(new SurfaceProperty(first));
-        WallSurface wall = new WallSurface();
-        wall.setLod2MultiSurface(new MultiSurfaceProperty(multiSurface));
-        assertEquals(2, countPolygons(wall));
+    void walksReferencedImplicitGeometries() {
+        ImplicitGeometryProperty property = new ImplicitGeometryProperty();
+        property.setReferencedObject(new ImplicitGeometry(new GeometryProperty<>(new LineString())));
+        BuildingFurniture furniture = new BuildingFurniture();
+        furniture.setLod2ImplicitRepresentation(property);
+        assertEquals(1, countLineStrings(furniture));
     }
 
     @Test
@@ -235,15 +182,19 @@ class ObjectWalkerADETest {
         WallSurface wall = new WallSurface();
         wall.setLod0MultiCurve(property);
 
+        assertEquals(2, countLineStrings(wall));
+    }
+
+    private int countLineStrings(AbstractFeature feature) {
         int[] visits = new int[1];
-        wall.accept(new ObjectWalker() {
+        feature.accept(new ObjectWalker() {
             @Override
             public void visit(LineString lineString) {
                 visits[0]++;
             }
         });
 
-        assertEquals(2, visits[0]);
+        return visits[0];
     }
 
     public static class BaseADEProperty extends ADEProperty {
