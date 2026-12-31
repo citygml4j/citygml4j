@@ -16,6 +16,7 @@ import org.citygml4j.core.model.core.AbstractSpace;
 import org.citygml4j.core.model.core.AbstractSpaceBoundary;
 import org.citygml4j.core.model.core.AbstractSpaceBoundaryProperty;
 import org.citygml4j.core.visitor.ObjectWalker;
+import org.xmlobjects.gml.model.base.AbstractInlineOrByReferenceProperty;
 import org.xmlobjects.gml.model.geometry.AbstractGeometry;
 import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiCurve;
@@ -80,6 +81,13 @@ public class SpaceGeometryBuilder {
                         @Override
                         public void visit(AbstractFillingSurface fillingSurface) {
                             processSemanticSurface(fillingSurface);
+                        }
+
+                        @Override
+                        public void visit(AbstractInlineOrByReferenceProperty<?> property) {
+                            if (property.isSetInlineObject() || property.getObject() instanceof AbstractFillingSurface) {
+                                super.visit(property);
+                            }
                         }
                     });
                 }

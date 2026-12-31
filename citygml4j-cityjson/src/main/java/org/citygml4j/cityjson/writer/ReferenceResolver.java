@@ -98,7 +98,23 @@ public class ReferenceResolver {
     }
 
     private void populateProperties(Visitable visitable, List<AbstractGML> objects, Map<String, List<ResolvableAssociation<?>>> properties) {
-        ObjectWalker walker = new ObjectWalker() {
+        var walker = new ObjectWalker() {
+            private final Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+            private final Deque<Object> referencedObjects = new ArrayDeque<>();
+
+            void walk(Visitable visitable) {
+                visited.add(visitable);
+                visit(visitable);
+
+                // walk referenced objects one after the other to avoid deep recursion
+                while (!referencedObjects.isEmpty()) {
+                    Object object = referencedObjects.remove();
+                    if (visited.add(object)) {
+                        visitObject(object);
+                    }
+                }
+            }
+
             @Override
             public void visit(AbstractGML object) {
                 if (objects != null && object.getId() != null) {
@@ -109,7 +125,13 @@ public class ReferenceResolver {
             @Override
             public void visit(AbstractInlineOrByReferenceProperty<?> property) {
                 add(property, property.getHref());
-                super.visit(property);
+                if (property.isSetInlineObject()) {
+                    if (visited.add(property.getObject())) {
+                        super.visit(property);
+                    }
+                } else if (property.getObject() != null) {
+                    referencedObjects.add(property.getObject());
+                }
             }
 
             @Override
@@ -126,7 +148,7 @@ public class ReferenceResolver {
             }
         };
 
-        walker.visit(visitable);
+        walker.walk(visitable);
     }
 
     private void removeProperties(AbstractGeometry template) {

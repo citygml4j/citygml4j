@@ -101,7 +101,7 @@ public class DefaultReferenceResolver implements ReferenceResolver {
 
         Map<String, List<ResolvableAssociation<?>>> properties = new HashMap<>();
 
-        ObjectWalker walker = new ObjectWalker() {
+        ObjectWalker walker = new InlineObjectWalker() {
             @Override
             public void visit(AbstractInlineOrByReferenceProperty<?> property) {
                 collect(property, property.getHref());
@@ -124,7 +124,7 @@ public class DefaultReferenceResolver implements ReferenceResolver {
             walker.visit(scope);
         }
 
-        walker = new ObjectWalker() {
+        walker = new InlineObjectWalker() {
             @Override
             public void visit(AbstractGML object) {
                 if (object.getId() != null && mode.getType().isInstance(object)) {
@@ -252,5 +252,14 @@ public class DefaultReferenceResolver implements ReferenceResolver {
     public String getIdFromReference(String reference) {
         int index = reference.lastIndexOf("#");
         return index != -1 ? reference.substring(index + 1) : reference;
+    }
+
+    private static class InlineObjectWalker extends ObjectWalker {
+        @Override
+        public void visit(AbstractInlineOrByReferenceProperty<?> property) {
+            if (property.isSetInlineObject()) {
+                super.visit(property);
+            }
+        }
     }
 }

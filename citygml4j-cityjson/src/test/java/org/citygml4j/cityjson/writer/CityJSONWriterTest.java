@@ -7,9 +7,13 @@ package org.citygml4j.cityjson.writer;
 
 import org.citygml4j.cityjson.CityJSONContext;
 import org.citygml4j.cityjson.model.CityJSONVersion;
+import org.citygml4j.core.model.ade.ADEObject;
+import org.citygml4j.core.model.ade.ADEProperty;
 import org.citygml4j.core.model.building.Building;
 import org.citygml4j.core.model.building.BuildingInstallation;
+import org.citygml4j.core.model.construction.AbstractFillingSurfaceProperty;
 import org.citygml4j.core.model.construction.WallSurface;
+import org.citygml4j.core.model.construction.WindowSurface;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.AbstractSpace;
 import org.citygml4j.core.model.core.AbstractSpaceBoundaryProperty;
@@ -20,15 +24,20 @@ import org.citygml4j.core.model.core.ImplicitGeometryProperty;
 import org.citygml4j.core.model.core.TransformationMatrix4x4;
 import org.citygml4j.core.model.vegetation.SolitaryVegetationObject;
 import org.citygml4j.core.util.geometry.GeometryFactory;
+import org.citygml4j.core.visitor.ObjectVisitor;
 import org.junit.jupiter.api.Test;
 import org.xmlobjects.gml.model.geometry.DirectPosition;
+import org.xmlobjects.gml.model.geometry.DirectPositionList;
 import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiPoint;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiPointProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiSurface;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiSurfaceProperty;
+import org.xmlobjects.gml.model.geometry.primitives.LinearRing;
 import org.xmlobjects.gml.model.geometry.primitives.Point;
 import org.xmlobjects.gml.model.geometry.primitives.PointProperty;
+import org.xmlobjects.gml.model.geometry.primitives.Polygon;
+import org.xmlobjects.gml.model.geometry.primitives.SurfaceProperty;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -75,6 +84,82 @@ class CityJSONWriterTest {
 
     private int templateIndex(JsonNode json, String id) {
         return json.path("CityObjects").path(id).path("geometry").get(0).path("template").asInt();
+    }
+
+    public static class RelatedSurface extends ADEProperty {
+        private final AbstractSpaceBoundaryProperty surface;
+
+        RelatedSurface(String reference) {
+            surface = new AbstractSpaceBoundaryProperty(reference);
+        }
+
+        @Override
+        public Class<? extends AbstractFeature> getTargetType() {
+            return WallSurface.class;
+        }
+
+        @Override
+        public void accept(ObjectVisitor visitor) {
+            visitor.visit((ADEObject) this);
+        }
+    }
+
+    private WallSurface relatedWall(String id, String relatedId) {
+        WallSurface wall = new WallSurface();
+        wall.setId(id);
+        wall.addADEProperty(new RelatedSurface("#" + relatedId));
+        return wall;
+    }
+
+    @Test
+    void circularReferencesOfADEPropertiesAreNotFollowed() throws Exception {
+        Building building = new Building();
+        building.setId("b");
+        building.addBoundary(new AbstractSpaceBoundaryProperty(relatedWall("w1", "w2")));
+        building.addBoundary(new AbstractSpaceBoundaryProperty(relatedWall("w2", "w1")));
+
+        try {
+            assertEquals("Building", write(building).path("CityObjects").path("b").path("type").asString());
+        } catch (RuntimeException e) {
+            fail("Failed to write objects with circular references.", e);
+        }
+    }
+
+    @Test
+    void windowsOfWallsLinkedByADEPropertiesAreWrittenOnce() throws Exception {
+        Building building = new Building();
+        building.setId("b");
+        for (int i = 0; i < 2; i++) {
+            LinearRing ring = new LinearRing(new DirectPositionList(List.of(
+                    0.0, 0.0, (double) i, 1.0, 0.0, (double) i, 1.0, 1.0, (double) i, 0.0, 0.0, (double) i)));
+            ring.setSrsDimension(3);
+            MultiSurface multiSurface = new MultiSurface();
+            multiSurface.getSurfaceMember().add(new SurfaceProperty(new Polygon(ring)));
+            WindowSurface window = new WindowSurface();
+            window.setLod3MultiSurface(new MultiSurfaceProperty(multiSurface));
+
+            WallSurface wall = relatedWall("w" + i, "w" + (1 - i));
+            wall.getFillingSurfaces().add(new AbstractFillingSurfaceProperty(window));
+            building.addBoundary(new AbstractSpaceBoundaryProperty(wall));
+        }
+
+        JsonNode geometry = write(building).path("CityObjects").path("b").path("geometry").get(0);
+        assertEquals(2, geometry.path("boundaries").size());
+    }
+
+    @Test
+    void writesObjectsWithResolvedCircularReferences() throws Exception {
+        int size = 100;
+        Building building = new Building();
+        building.setId("b");
+        for (int i = 0; i < size; i++) {
+            building.addBoundary(new AbstractSpaceBoundaryProperty(relatedWall("w" + i, "w" + (i + 1) % size)));
+        }
+
+        // the first run resolves the references
+        for (int i = 0; i < 2; i++) {
+            assertEquals("Building", write(building).path("CityObjects").path("b").path("type").asString());
+        }
     }
 
     @Test

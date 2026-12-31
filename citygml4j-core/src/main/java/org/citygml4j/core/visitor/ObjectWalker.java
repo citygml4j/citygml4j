@@ -87,9 +87,13 @@ import org.xmlobjects.gml.visitor.Visitable;
 import org.xmlobjects.gml.visitor.VisitableGeometry;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 public class ObjectWalker extends GeometryWalker implements ObjectVisitor, Walker {
     final ADEWalkerHelper adeWalkerHelper = new ADEWalkerHelper(this);
+    private Set<Object> visitedReferences;
 
     public ObjectWalker() {
         ADERegistry registry = ADERegistry.getInstance();
@@ -1732,6 +1736,39 @@ public class ObjectWalker extends GeometryWalker implements ObjectVisitor, Walke
 
         if (shouldWalk && property != null && property.getGenericElement() != null)
             visit(property.getGenericElement());
+    }
+
+    @Override
+    public void visit(AbstractInlineOrByReferenceProperty<?> property) {
+        visit((AbstractAssociation<?>) property);
+
+        if (shouldWalk && property != null && property.getObject() != null) {
+            if (property.isSetReferencedObject()) {
+                visitReferencedObject(property.getObject());
+            } else {
+                visitObject(property.getObject());
+            }
+        }
+    }
+
+    private void visitReferencedObject(Object object) {
+        if (visitedReferences == null) {
+            visitedReferences = Collections.newSetFromMap(new IdentityHashMap<>());
+        }
+
+        boolean outermost = visitedReferences.isEmpty();
+        if (visitedReferences.add(object)) {
+            try {
+                visitObject(object);
+            } finally {
+                if (outermost) {
+                    visitedReferences.clear();
+                } else if (!(object instanceof org.xmlobjects.gml.model.feature.AbstractFeature
+                        || object instanceof ADEObject)) {
+                    visitedReferences.remove(object);
+                }
+            }
+        }
     }
 
     public void visit(AbstractFeatureMember<?> member) {

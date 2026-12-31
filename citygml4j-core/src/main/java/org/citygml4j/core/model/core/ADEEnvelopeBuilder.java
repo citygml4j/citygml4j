@@ -62,12 +62,18 @@ public class ADEEnvelopeBuilder {
 
         switch (object) {
             case AbstractGeometry geometry -> envelope.include(geometry.computeEnvelope());
+            case ImplicitGeometry geometry -> envelope.include(geometry.computeEnvelope());
             case org.xmlobjects.gml.model.feature.AbstractFeature feature ->
                     envelope.include(feature.computeEnvelope(options));
             case AbstractArrayProperty<?> property when property.isSetObjects() ->
                     property.getObjects().forEach(o -> updateEnvelope(o, envelope, options, visited));
-            case AbstractInlineOrByReferenceProperty<?> property ->
+            case AbstractInlineOrByReferenceProperty<?> property -> {
+                if (property.isSetInlineObject()
+                        || property.getObject() instanceof AbstractGeometry
+                        || property.getObject() instanceof ImplicitGeometry) {
                     updateEnvelope(property.getObject(), envelope, options, visited);
+                }
+            }
             case AbstractInlineProperty<?> property -> updateEnvelope(property.getObject(), envelope, options, visited);
             case GMLObject gmlObject when object instanceof ADEObject ->
                     updateEnvelope(gmlObject, envelope, options, visited);

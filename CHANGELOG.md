@@ -23,6 +23,10 @@
 - Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
 - Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
 - Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
+- Fixed a `StackOverflowError` for ADE objects that refer to each other. Features and ADE objects that an
+  ADE object only refers to are no longer part of its computed envelope.
+- Fixed resolving references being slow for city models with many implicit geometries sharing the same template.
+- Fixed implicit geometries of ADE objects missing in the computed envelope.
 - Fixed LoD4 surfaces of doors and windows being contained twice in `GeometryInfo`.
 - Fixed LoD4 terrain intersection curves missing in `GeometryInfo`.
 - Fixed `CityGMLChunkWriter` writing content twice that an XSLT transformation adds to the city model.
