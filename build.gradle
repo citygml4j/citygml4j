@@ -9,8 +9,8 @@ allprojects {
     description = 'The Open Source Java API for CityGML'
 
     ext {
-        gmlObjectsVersion = '3.0.1'
-        xalObjectsVersion = '3.0.1'
+        gmlObjectsVersion = '3.0.2-SNAPSHOT'
+        xalObjectsVersion = '3.0.2-SNAPSHOT'
         xmlObjectsVersion = '3.0.1'
         date = new Date()
     }
