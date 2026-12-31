@@ -48,7 +48,6 @@ public abstract class AbstractFillingSurface extends AbstractThematicSurface {
         if (hasDeprecatedProperties()) {
             DeprecatedPropertiesOfAbstractFillingSurface properties = getDeprecatedProperties();
 
-            geometryInfo.addGeometry(4, properties.getLod4MultiSurface());
             geometryInfo.addImplicitGeometry(3, properties.getLod3ImplicitRepresentation());
             geometryInfo.addImplicitGeometry(4, properties.getLod4ImplicitRepresentation());
         }

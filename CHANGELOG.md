@@ -23,6 +23,7 @@
 - Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
 - Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
 - Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
+- Fixed LoD4 surfaces of doors and windows being contained twice in `GeometryInfo`.
 - Fixed LoD4 terrain intersection curves missing in `GeometryInfo`.
 - Fixed `CityGMLChunkWriter` writing content twice that an XSLT transformation adds to the city model.
 

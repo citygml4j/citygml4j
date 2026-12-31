@@ -9,12 +9,15 @@ import org.citygml4j.core.model.bridge.Bridge;
 import org.citygml4j.core.model.bridge.BridgeConstructiveElement;
 import org.citygml4j.core.model.building.Building;
 import org.citygml4j.core.model.cityfurniture.CityFurniture;
+import org.citygml4j.core.model.construction.DoorSurface;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.generics.GenericOccupiedSpace;
 import org.citygml4j.core.model.tunnel.Tunnel;
 import org.junit.jupiter.api.Test;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiCurve;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiCurveProperty;
+import org.xmlobjects.gml.model.geometry.aggregates.MultiSurface;
+import org.xmlobjects.gml.model.geometry.aggregates.MultiSurfaceProperty;
 
 import java.util.List;
 
@@ -57,5 +60,13 @@ class GeometryInfoTest {
 
     private void assertGeometry(AbstractFeature feature, int lod, MultiCurveProperty expected) {
         assertEquals(List.of(expected), feature.getGeometryInfo().getGeometries(lod));
+    }
+
+    @Test
+    void containsLod4SurfaceOfFillingSurfacesOnce() {
+        MultiSurfaceProperty property = new MultiSurfaceProperty(new MultiSurface());
+        DoorSurface door = new DoorSurface();
+        door.getDeprecatedProperties().setLod4MultiSurface(property);
+        assertEquals(List.of(property), door.getGeometryInfo().getGeometries(4));
     }
 }
