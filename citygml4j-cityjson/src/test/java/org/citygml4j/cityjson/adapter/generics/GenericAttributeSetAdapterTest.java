@@ -66,16 +66,11 @@ class GenericAttributeSetAdapterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"[1]", "['x','y']", "[{'a':1},{'a':2}]", "{'b':'2'}", "{'a':1,'b':2}",
+    @ValueSource(strings = {"[1]", "['x','y']", "[1,'x',[2,3]]", "['x',1]", "[{'a':1},{'a':2}]", "{'b':'2'}", "{'a':1,'b':2}",
             "{'a':[1,2],'b':3}", "{'a':{'value':1.5,'uom':'m'}}"})
     void setsAreKeptWhenReadAndWritten(String set) throws Exception {
         assertKept(set, false);
         assertKept(set, true);
-    }
-
-    @Test
-    void arraysWithValuesOfDifferentTypesAreKept() throws Exception {
-        assertKept("[1,'x',[2,3]]", false);
     }
 
     @Test

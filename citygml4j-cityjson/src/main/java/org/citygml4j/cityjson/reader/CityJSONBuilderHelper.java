@@ -302,8 +302,7 @@ public class CityJSONBuilderHelper {
 
     public AbstractGenericAttribute<?> getGenericAttribute(String name, JsonNode node) throws CityJSONBuildException, CityJSONReadException {
         GenericAttributeType type = genericAttributeTypes.getType(name);
-        if (node.isArray()
-                || (type == GenericAttributeType.INT_ATTRIBUTE && node.isNumber() && !node.canConvertToInt())) {
+        if (type != null && !isSuitableType(type, node)) {
             type = null;
         }
 
@@ -347,6 +346,23 @@ public class CityJSONBuilderHelper {
         AbstractGenericAttribute<?> attribute = getObject(type.toTypeName(), node, AbstractGenericAttribute.class);
         attribute.setName(name);
         return attribute;
+    }
+
+    private boolean isSuitableType(GenericAttributeType type, JsonNode node) {
+        JsonNode value = node.isObject() ? node.path("value") : node;
+        return switch (type) {
+            case STRING_ATTRIBUTE, URI_ATTRIBUTE -> node.isString();
+            case DATE_ATTRIBUTE -> node.isString() && GenericAttributeTypeParser.isLocalDate(node.asString());
+            case INT_ATTRIBUTE -> isNumeric(node) && node.asIntOpt().isPresent() && node.asInt() == node.asDouble();
+            case DOUBLE_ATTRIBUTE -> isNumeric(node);
+            case MEASURE_ATTRIBUTE -> isNumeric(value);
+            case CODE_ATTRIBUTE -> value.isString();
+            case GENERIC_ATTRIBUTE_SET -> node.isArray() || node.isObject();
+        };
+    }
+
+    private boolean isNumeric(JsonNode node) {
+        return (node.isNumber() || node.isString()) && node.asDoubleOpt().isPresent();
     }
 
     public Map<Double, List<JsonNode>> groupGeometriesByLod(JsonNode geometries) {

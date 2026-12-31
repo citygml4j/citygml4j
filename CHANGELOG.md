@@ -23,6 +23,8 @@
 - Fixed the CityJSON reader failing on large integers and losing surfaces, semantics, materials and textures in
   several cases, for example the textures of TINs.
 - Fixed names and values of generic attributes in generic attribute sets being lost when writing CityJSON.
+- Fixed the CityJSON reader failing or losing values if the data type given for the name of a generic attribute does
+  not fit the value.
 - Fixed the CityJSON reader being slow or failing for large city object groups.
 - Fixed the CityJSON reader losing group members or returning them twice.
 - Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
