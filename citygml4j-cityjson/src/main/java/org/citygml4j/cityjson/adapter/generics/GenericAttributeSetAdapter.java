@@ -21,9 +21,11 @@ import org.citygml4j.core.model.core.AbstractGenericAttribute;
 import org.citygml4j.core.model.core.AbstractGenericAttributeProperty;
 import org.citygml4j.core.model.generics.GenericAttributeSet;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @CityJSONElements({
@@ -32,6 +34,7 @@ import java.util.Map;
         @CityJSONElement(name = "GenericAttributeSet", schema = CityJSONConstants.CORE_SCHEMA, version = CityJSONVersion.v1_0)
 })
 public class GenericAttributeSetAdapter extends AbstractGenericAttributeAdapter<GenericAttributeSet> {
+    private static final String ARRAY_ITEM_NAME = "value";
 
     @Override
     public GenericAttributeSet createObject(JsonNode node, Object parent) throws CityJSONBuildException {
@@ -42,7 +45,7 @@ public class GenericAttributeSetAdapter extends AbstractGenericAttributeAdapter<
     public void buildObject(GenericAttributeSet object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
         if (node.isArray()) {
             for (JsonNode value : node) {
-                AbstractGenericAttribute<?> attribute = helper.getGenericAttribute("value", value);
+                AbstractGenericAttribute<?> attribute = helper.getGenericAttribute(ARRAY_ITEM_NAME, value);
                 object.getValue().add(new AbstractGenericAttributeProperty(attribute));
             }
         } else if (node.isObject()) {
@@ -56,37 +59,25 @@ public class GenericAttributeSetAdapter extends AbstractGenericAttributeAdapter<
     @Override
     public void writeObject(GenericAttributeSet object, ObjectNode node, CityJSONSerializerHelper helper) throws CityJSONSerializeException, CityJSONWriteException {
         if (object.getName() != null && object.isSetValue()) {
-            String name = null;
-            boolean asArray = true;
-
+            Map<String, List<JsonNode>> values = new LinkedHashMap<>();
             for (AbstractGenericAttributeProperty property : object.getValue()) {
-                if (property.getObject() != null) {
-                    AbstractGenericAttribute<?> genericAttribute = property.getObject();
-                    if (name == null) {
-                        name = genericAttribute.getName();
-                    } else {
-                        if (!name.equalsIgnoreCase(genericAttribute.getName())) {
-                            asArray = false;
-                            break;
-                        }
+                ObjectNode attribute = helper.getObject(property.getObject());
+                if (attribute != null) {
+                    for (Map.Entry<String, JsonNode> entry : attribute.properties()) {
+                        values.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).add(entry.getValue());
                     }
                 }
             }
 
-            JsonNode genericAttributeSet = asArray ?
-                    node.putArray(object.getName()) :
-                    node.putObject(object.getName());
-
-            for (AbstractGenericAttributeProperty property : object.getValue()) {
-                if (property.getObject() != null) {
-                    ObjectNode genericAttribute = helper.getObject(property.getObject());
-                    if (genericAttribute != null && !genericAttribute.isEmpty()) {
-                        if (asArray) {
-                            JsonNode value = genericAttribute.values().iterator().next();
-                            ((ArrayNode) genericAttributeSet).add(value);
-                        } else {
-                            ((ObjectNode) genericAttributeSet).setAll(genericAttribute);
-                        }
+            if (values.size() == 1 && values.containsKey(ARRAY_ITEM_NAME)) {
+                node.putArray(object.getName()).addAll(values.get(ARRAY_ITEM_NAME));
+            } else {
+                ObjectNode attributes = node.putObject(object.getName());
+                for (Map.Entry<String, List<JsonNode>> entry : values.entrySet()) {
+                    if (entry.getValue().size() == 1) {
+                        attributes.set(entry.getKey(), entry.getValue().get(0));
+                    } else {
+                        attributes.putArray(entry.getKey()).addAll(entry.getValue());
                     }
                 }
             }

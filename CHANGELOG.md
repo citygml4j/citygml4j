@@ -11,6 +11,8 @@
 - The CityJSON reader now prefers solids over surfaces in LoD1 if the city object can only have one of them.
 - The CityJSON reader now returns children that their parent cannot hold as top-level objects. These objects and the
   members of city object groups are returned after all other top-level objects.
+- The CityJSON writer now writes generic attribute sets as objects, also if they only have one attribute. Attributes
+  with the same name are grouped in an array. Only sets created from a JSON array are still written as arrays.
 - `ObjectWalker` now only visits inline objects and referenced geometries. References to features and other objects
   are no longer followed.
 
@@ -20,6 +22,7 @@
 - Fixed `yearOfDemolition` being written with the year of construction in CityJSON 1.0.
 - Fixed the CityJSON reader failing on large integers and losing surfaces, semantics, materials and textures in
   several cases, for example the textures of TINs.
+- Fixed names and values of generic attributes in generic attribute sets being lost when writing CityJSON.
 - Fixed the CityJSON reader being slow or failing for large city object groups.
 - Fixed the CityJSON reader losing group members or returning them twice.
 - Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.

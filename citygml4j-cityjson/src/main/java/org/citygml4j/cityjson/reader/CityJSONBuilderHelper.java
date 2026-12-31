@@ -302,7 +302,8 @@ public class CityJSONBuilderHelper {
 
     public AbstractGenericAttribute<?> getGenericAttribute(String name, JsonNode node) throws CityJSONBuildException, CityJSONReadException {
         GenericAttributeType type = genericAttributeTypes.getType(name);
-        if (type == GenericAttributeType.INT_ATTRIBUTE && node.isNumber() && !node.canConvertToInt()) {
+        if (node.isArray()
+                || (type == GenericAttributeType.INT_ATTRIBUTE && node.isNumber() && !node.canConvertToInt())) {
             type = null;
         }
 
