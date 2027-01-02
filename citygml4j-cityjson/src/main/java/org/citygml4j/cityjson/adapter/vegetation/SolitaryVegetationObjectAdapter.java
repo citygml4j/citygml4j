@@ -14,12 +14,11 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.CityJSONConstants;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.vegetation.SolitaryVegetationObject;
-import org.xmlobjects.gml.model.basictypes.Code;
-import org.xmlobjects.gml.model.measures.Length;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -41,35 +40,23 @@ public class SolitaryVegetationObjectAdapter extends AbstractVegetationObjectAda
 
         helper.buildStandardObjectClassifier(object, attributes);
 
-        JsonNode species = attributes.consume("species");
-        if (species.isString()) {
-            object.setSpecies(new Code(species.asString()));
-        }
+        attributes.consume("species", AttributeConverter::toCode)
+                .ifPresent(object::setSpecies);
 
-        JsonNode height = attributes.consume("height");
-        if (height.isNumber()) {
-            object.setHeight(new Length(height.asDouble(), "m"));
-        }
+        attributes.consume("height", AttributeConverter::toLength)
+                .ifPresent(object::setHeight);
 
-        JsonNode trunkDiameter = attributes.consume("trunkDiameter");
-        if (trunkDiameter.isNumber()) {
-            object.setTrunkDiameter(new Length(trunkDiameter.asDouble(), "m"));
-        }
+        attributes.consume("trunkDiameter", AttributeConverter::toLength)
+                .ifPresent(object::setTrunkDiameter);
 
-        JsonNode crownDiameter = attributes.consume("crownDiameter");
-        if (crownDiameter.isNumber()) {
-            object.setCrownDiameter(new Length(crownDiameter.asDouble(), "m"));
-        }
+        attributes.consume("crownDiameter", AttributeConverter::toLength)
+                .ifPresent(object::setCrownDiameter);
 
-        JsonNode rootBallDiameter = attributes.consume("rootBallDiameter");
-        if (rootBallDiameter.isNumber()) {
-            object.setRootBallDiameter(new Length(rootBallDiameter.asDouble(), "m"));
-        }
+        attributes.consume("rootBallDiameter", AttributeConverter::toLength)
+                .ifPresent(object::setRootBallDiameter);
 
-        JsonNode maxRootBallDepth = attributes.consume("maxRootBallDepth");
-        if (maxRootBallDepth.isNumber()) {
-            object.setMaxRootBallDepth(new Length(maxRootBallDepth.asDouble(), "m"));
-        }
+        attributes.consume("maxRootBallDepth", AttributeConverter::toLength)
+                .ifPresent(object::setMaxRootBallDepth);
     }
 
     @Override

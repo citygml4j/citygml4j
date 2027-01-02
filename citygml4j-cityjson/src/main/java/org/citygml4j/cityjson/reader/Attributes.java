@@ -11,6 +11,8 @@ import tools.jackson.databind.node.MissingNode;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 public class Attributes {
     private final Map<String, JsonNode> attributes = new LinkedHashMap<>();
@@ -33,6 +35,20 @@ public class Attributes {
     public JsonNode consume(String name) {
         JsonNode value = attributes.remove(name);
         return value != null ? value : MissingNode.getInstance();
+    }
+
+    public <T> Optional<T> consume(String name, Function<JsonNode, T> converter) {
+        JsonNode value = attributes.get(name);
+        if (value == null) {
+            return Optional.empty();
+        }
+
+        T result = value.isNull() ? null : converter.apply(value);
+        if (result != null || value.isNull()) {
+            attributes.remove(name);
+        }
+
+        return Optional.ofNullable(result);
     }
 
     public Map.Entry<String, JsonNode> consumeNext() {

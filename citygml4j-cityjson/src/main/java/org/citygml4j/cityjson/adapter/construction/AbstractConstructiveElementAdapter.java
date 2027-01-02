@@ -12,6 +12,7 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.construction.AbstractConstructiveElement;
@@ -24,10 +25,8 @@ public abstract class AbstractConstructiveElementAdapter<T extends AbstractConst
     public void buildObject(T object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
         super.buildObject(object, attributes, node, parent, helper);
 
-        JsonNode isStructuralElement = attributes.consume("isStructuralElement");
-        if (isStructuralElement.isBoolean()) {
-            object.setIsStructuralElement(isStructuralElement.asBoolean());
-        }
+        attributes.consume("isStructuralElement", AttributeConverter::toBoolean)
+                .ifPresent(object::setIsStructuralElement);
     }
 
     @Override

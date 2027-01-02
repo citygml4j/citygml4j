@@ -12,6 +12,7 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.construction.AbstractInstallation;
@@ -25,10 +26,8 @@ public abstract class AbstractInstallationAdapter<T extends AbstractInstallation
     public void buildObject(T object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
         super.buildObject(object, attributes, node, parent, helper);
 
-        JsonNode relationToConstruction = attributes.consume("relationToConstruction");
-        if (relationToConstruction.isString()) {
-            object.setRelationToConstruction(RelationToConstruction.fromValue(relationToConstruction.asString()));
-        }
+        attributes.consume("relationToConstruction", AttributeConverter.ofString(RelationToConstruction::fromValue))
+                .ifPresent(object::setRelationToConstruction);
     }
 
     @Override

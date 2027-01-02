@@ -16,6 +16,7 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.CityGMLVersion;
@@ -44,10 +45,8 @@ public abstract class AbstractTransportationSpaceAdapter<T extends AbstractTrans
         JsonNode geometries = helper.consumeProperty(Fields.GEOMETRY, node);
         super.buildObject(object, attributes, node, parent, helper);
 
-        JsonNode trafficDirection = attributes.consume("trafficDirection");
-        if (trafficDirection.isString()) {
-            object.setTrafficDirection(TrafficDirectionValue.fromValue(trafficDirection.asString()));
-        }
+        attributes.consume("trafficDirection", AttributeConverter.ofString(TrafficDirectionValue::fromValue))
+                .ifPresent(object::setTrafficDirection);
 
         helper.addGeometries(object, geometries, type -> object.isValidBoundary(type)
                 || TrafficArea.class.isAssignableFrom(type)

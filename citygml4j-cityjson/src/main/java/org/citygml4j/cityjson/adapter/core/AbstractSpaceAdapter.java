@@ -15,6 +15,7 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.core.AbstractSpace;
@@ -33,10 +34,8 @@ public abstract class AbstractSpaceAdapter<T extends AbstractSpace> extends Abst
     public void buildObject(T object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
         super.buildObject(object, attributes, node, parent, helper);
 
-        JsonNode spaceType = attributes.consume("spaceType");
-        if (spaceType.isString()) {
-            object.setSpaceType(SpaceType.fromValue(spaceType.asString()));
-        }
+        attributes.consume("spaceType", AttributeConverter.ofString(SpaceType::fromValue))
+                .ifPresent(object::setSpaceType);
 
         helper.addGeometries(object, node.get(Fields.GEOMETRY));
     }

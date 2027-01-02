@@ -16,13 +16,13 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.building.*;
 import org.citygml4j.core.model.construction.RelationToConstruction;
 import org.citygml4j.core.model.core.AddressProperty;
 import org.citygml4j.core.model.deprecated.building.DeprecatedPropertiesOfAbstractBuilding;
-import org.xmlobjects.gml.model.basictypes.Code;
 import org.xmlobjects.gml.model.basictypes.DoubleOrNilReason;
 import org.xmlobjects.gml.model.basictypes.MeasureOrNilReasonList;
 import tools.jackson.databind.JsonNode;
@@ -52,50 +52,22 @@ public abstract class AbstractBuildingAdapter<T extends AbstractBuilding> extend
 
         helper.buildStandardObjectClassifier(object, attributes);
 
-        JsonNode roofType = attributes.consume("roofType");
-        if (roofType.isString()) {
-            object.setRoofType(new Code(roofType.asString()));
-        }
+        attributes.consume("roofType", AttributeConverter::toCode)
+                .ifPresent(object::setRoofType);
 
-        JsonNode storeysAboveGround = attributes.consume("storeysAboveGround");
-        if (storeysAboveGround.isInt()) {
-            object.setStoreysAboveGround(storeysAboveGround.asInt());
-        }
+        attributes.consume("storeysAboveGround", AttributeConverter::toInteger)
+                .ifPresent(object::setStoreysAboveGround);
 
-        JsonNode storeysBelowGround = attributes.consume("storeysBelowGround");
-        if (storeysBelowGround.isInt()) {
-            object.setStoreysBelowGround(storeysBelowGround.asInt());
-        }
+        attributes.consume("storeysBelowGround", AttributeConverter::toInteger)
+                .ifPresent(object::setStoreysBelowGround);
 
-        JsonNode storeyHeightsAboveGround = attributes.consume("storeyHeightsAboveGround");
-        if (storeyHeightsAboveGround.isArray()) {
-            MeasureOrNilReasonList measures = new MeasureOrNilReasonList();
-            for (JsonNode value : storeyHeightsAboveGround) {
-                if (value.isNumber()) {
-                    measures.getValue().add(new DoubleOrNilReason(value.asDouble()));
-                }
-            }
+        attributes.consume("storeyHeightsAboveGround", AttributeConverter::toLengths)
+                .filter(MeasureOrNilReasonList::isSetValue)
+                .ifPresent(object::setStoreyHeightsAboveGround);
 
-            if (measures.isSetValue()) {
-                measures.setUom("m");
-                object.setStoreyHeightsAboveGround(measures);
-            }
-        }
-
-        JsonNode storeyHeightsBelowGround = attributes.consume("storeyHeightsBelowGround");
-        if (storeyHeightsBelowGround.isArray()) {
-            MeasureOrNilReasonList measures = new MeasureOrNilReasonList();
-            for (JsonNode value : storeyHeightsBelowGround) {
-                if (value.isNumber()) {
-                    measures.getValue().add(new DoubleOrNilReason(value.asDouble()));
-                }
-            }
-
-            if (measures.isSetValue()) {
-                measures.setUom("m");
-                object.setStoreyHeightsBelowGround(measures);
-            }
-        }
+        attributes.consume("storeyHeightsBelowGround", AttributeConverter::toLengths)
+                .filter(MeasureOrNilReasonList::isSetValue)
+                .ifPresent(object::setStoreyHeightsBelowGround);
 
         JsonNode address = attributes.consume("address");
         if (address.isArray()) {

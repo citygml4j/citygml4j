@@ -16,6 +16,7 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.bridge.*;
@@ -49,10 +50,8 @@ public abstract class AbstractBridgeAdapter<T extends AbstractBridge> extends Ab
 
         helper.buildStandardObjectClassifier(object, attributes);
 
-        JsonNode isMovable = attributes.consume("isMovable");
-        if (isMovable.isBoolean()) {
-            object.setIsMovable(isMovable.asBoolean());
-        }
+        attributes.consume("isMovable", AttributeConverter::toBoolean)
+                .ifPresent(object::setIsMovable);
 
         JsonNode address = attributes.consume("address");
         if (address.isArray()) {

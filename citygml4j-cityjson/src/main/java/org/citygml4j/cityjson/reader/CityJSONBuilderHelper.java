@@ -23,6 +23,7 @@ import org.citygml4j.cityjson.model.address.AddressRegistry;
 import org.citygml4j.cityjson.model.generics.GenericAttributeType;
 import org.citygml4j.cityjson.model.generics.GenericAttributeTypes;
 import org.citygml4j.cityjson.model.metadata.Metadata;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.BoundaryFilter;
 import org.citygml4j.cityjson.util.GenericAttributeTypeParser;
 import org.citygml4j.cityjson.util.lod.LodMapper;
@@ -32,7 +33,6 @@ import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.core.*;
 import org.citygml4j.core.model.landuse.LandUse;
 import org.xmlobjects.gml.model.base.AbstractGML;
-import org.xmlobjects.gml.model.basictypes.Code;
 import org.xmlobjects.gml.util.id.DefaultIdCreator;
 import org.xmlobjects.gml.util.id.IdCreator;
 import org.xmlobjects.util.Properties;
@@ -326,15 +326,13 @@ public class CityJSONBuilderHelper {
             } else if (node.isArray()) {
                 type = GenericAttributeType.GENERIC_ATTRIBUTE_SET;
             } else if (node.isObject()) {
-                JsonNode value = node.get("value");
-                if (value != null) {
-                    if (value.isNumber() && node.path("uom").isString()) {
-                        type = GenericAttributeType.MEASURE_ATTRIBUTE;
-                    } else if (value.isString() && node.path("codeSpace").isString()) {
-                        type = GenericAttributeType.CODE_ATTRIBUTE;
-                    } else {
-                        return getGenericAttribute(name, value);
-                    }
+                JsonNode value = node.path("value");
+                if (AttributeConverter.isMeasure(node) && value.isNumber()) {
+                    type = GenericAttributeType.MEASURE_ATTRIBUTE;
+                } else if (AttributeConverter.isCode(node) && value.isString()) {
+                    type = GenericAttributeType.CODE_ATTRIBUTE;
+                } else if (hasOnlyValue(node)) {
+                    return getGenericAttribute(name, value);
                 } else {
                     type = GenericAttributeType.GENERIC_ATTRIBUTE_SET;
                 }
@@ -349,16 +347,24 @@ public class CityJSONBuilderHelper {
     }
 
     private boolean isSuitableType(GenericAttributeType type, JsonNode node) {
-        JsonNode value = node.isObject() ? node.path("value") : node;
         return switch (type) {
             case STRING_ATTRIBUTE, URI_ATTRIBUTE -> node.isString();
             case DATE_ATTRIBUTE -> node.isString() && GenericAttributeTypeParser.isLocalDate(node.asString());
             case INT_ATTRIBUTE -> isNumeric(node) && node.asIntOpt().isPresent() && node.asInt() == node.asDouble();
             case DOUBLE_ATTRIBUTE -> isNumeric(node);
-            case MEASURE_ATTRIBUTE -> isNumeric(value);
-            case CODE_ATTRIBUTE -> value.isString();
+            case MEASURE_ATTRIBUTE -> isNumeric(AttributeConverter.isMeasure(node) || hasOnlyValue(node) ?
+                    node.path("value") :
+                    node);
+            case CODE_ATTRIBUTE -> (AttributeConverter.isCode(node) || hasOnlyValue(node) ?
+                    node.path("value") :
+                    node).isString();
             case GENERIC_ATTRIBUTE_SET -> node.isArray() || node.isObject();
         };
+    }
+
+    private boolean hasOnlyValue(JsonNode node) {
+        return node.has("value") && node.properties().stream()
+                .allMatch(property -> "value".equals(property.getKey()) || property.getValue().isNull());
     }
 
     private boolean isNumeric(JsonNode node) {
@@ -402,20 +408,14 @@ public class CityJSONBuilderHelper {
     }
 
     public void buildStandardObjectClassifier(StandardObjectClassifier object, Attributes attributes) {
-        JsonNode classifier = attributes.consume("class");
-        if (classifier.isString()) {
-            object.setClassifier(new Code(classifier.asString()));
-        }
+        attributes.consume("class", AttributeConverter::toCode)
+                .ifPresent(object::setClassifier);
 
-        JsonNode function = attributes.consume("function");
-        if (function.isString()) {
-            object.getFunctions().add(new Code(function.asString()));
-        }
+        attributes.consume("function", AttributeConverter::toCodes)
+                .ifPresent(functions -> object.getFunctions().addAll(functions));
 
-        JsonNode usage = attributes.consume("usage");
-        if (usage.isString()) {
-            object.getUsages().add(new Code(usage.asString()));
-        }
+        attributes.consume("usage", AttributeConverter::toCodes)
+                .ifPresent(usages -> object.getUsages().addAll(usages));
     }
 
     public void buildAsTopLevelObject(String identifier) {

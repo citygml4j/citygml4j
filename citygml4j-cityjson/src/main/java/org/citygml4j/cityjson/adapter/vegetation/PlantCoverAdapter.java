@@ -16,12 +16,12 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.CityJSONConstants;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.deprecated.vegetation.DeprecatedPropertiesOfPlantCover;
 import org.citygml4j.core.model.vegetation.PlantCover;
-import org.xmlobjects.gml.model.measures.Length;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -56,20 +56,14 @@ public class PlantCoverAdapter extends AbstractVegetationObjectAdapter<PlantCove
 
         helper.buildStandardObjectClassifier(object, attributes);
 
-        JsonNode averageHeight = attributes.consume("averageHeight");
-        if (averageHeight.isNumber()) {
-            object.setAverageHeight(new Length(averageHeight.asDouble(), "m"));
-        }
+        attributes.consume("averageHeight", AttributeConverter::toLength)
+                .ifPresent(object::setAverageHeight);
 
-        JsonNode minHeight = attributes.consume("minHeight");
-        if (minHeight.isNumber()) {
-            object.setMinHeight(new Length(minHeight.asDouble(), "m"));
-        }
+        attributes.consume("minHeight", AttributeConverter::toLength)
+                .ifPresent(object::setMinHeight);
 
-        JsonNode maxHeight = attributes.consume("maxHeight");
-        if (maxHeight.isNumber()) {
-            object.setMaxHeight(new Length(maxHeight.asDouble(), "m"));
-        }
+        attributes.consume("maxHeight", AttributeConverter::toLength)
+                .ifPresent(object::setMaxHeight);
     }
 
     @Override

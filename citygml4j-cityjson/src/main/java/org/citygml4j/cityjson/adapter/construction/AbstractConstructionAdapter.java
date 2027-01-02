@@ -13,10 +13,10 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.construction.*;
-import org.xmlobjects.gml.model.measures.Length;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -37,33 +37,21 @@ public abstract class AbstractConstructionAdapter<T extends AbstractConstruction
         super.buildObject(object, attributes, node, parent, helper);
         CityJSONVersion version = helper.getVersion();
 
-        JsonNode conditionOfConstruction = attributes.consume("conditionOfConstruction");
-        if (conditionOfConstruction.isString()) {
-            object.setConditionOfConstruction(ConditionOfConstructionValue.fromValue(conditionOfConstruction.asString()));
-        }
+        attributes.consume("conditionOfConstruction", AttributeConverter.ofString(ConditionOfConstructionValue::fromValue))
+                .ifPresent(object::setConditionOfConstruction);
 
-        JsonNode dateOfConstruction = attributes.consume(version == CityJSONVersion.v1_0 ?
+        attributes.consume(version == CityJSONVersion.v1_0 ?
                 "yearOfConstruction" :
-                "dateOfConstruction");
-        if (dateOfConstruction.isString()) {
-            object.setDateOfConstruction(toLocalDate(dateOfConstruction.asString()));
-        } else if (dateOfConstruction.isInt()) {
-            object.setDateOfConstruction(toLocalDate(dateOfConstruction.asInt()));
-        }
+                "dateOfConstruction", this::toLocalDate)
+                .ifPresent(object::setDateOfConstruction);
 
-        JsonNode dateOfDemolition = attributes.consume(version == CityJSONVersion.v1_0 ?
+        attributes.consume(version == CityJSONVersion.v1_0 ?
                 "yearOfDemolition" :
-                "dateOfDemolition");
-        if (dateOfDemolition.isString()) {
-            object.setDateOfDemolition(toLocalDate(dateOfDemolition.asString()));
-        } else if (dateOfDemolition.isInt()) {
-            object.setDateOfDemolition(toLocalDate(dateOfDemolition.asInt()));
-        }
+                "dateOfDemolition", this::toLocalDate)
+                .ifPresent(object::setDateOfDemolition);
 
-        JsonNode measuredHeight = attributes.consume("measuredHeight");
-        if (measuredHeight.isNumber()) {
-            object.getHeights().add(new HeightProperty(Height.ofMeasuredHeight(new Length(measuredHeight.doubleValue(), "m"))));
-        }
+        attributes.consume("measuredHeight", AttributeConverter::toLength)
+                .ifPresent(measuredHeight -> object.getHeights().add(new HeightProperty(Height.ofMeasuredHeight(measuredHeight))));
     }
 
     @Override
@@ -101,6 +89,14 @@ public abstract class AbstractConstructionAdapter<T extends AbstractConstruction
                     break;
                 }
             }
+        }
+    }
+
+    private LocalDate toLocalDate(JsonNode date) {
+        if (date.isString()) {
+            return toLocalDate(date.asString());
+        } else {
+            return date.isInt() ? toLocalDate(date.asInt()) : null;
         }
     }
 

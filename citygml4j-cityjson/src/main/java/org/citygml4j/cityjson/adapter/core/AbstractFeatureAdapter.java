@@ -13,6 +13,7 @@ import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
 import org.citygml4j.cityjson.serializer.JsonObjectSerializer;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.CityJSONConstants;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
@@ -32,21 +33,15 @@ public abstract class AbstractFeatureAdapter<T extends AbstractFeature> implemen
 
     @Override
     public void buildObject(T object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
-        JsonNode identifier = attributes.consume("identifier");
-        if (identifier.isString()) {
-            object.setIdentifier(new CodeWithAuthority(identifier.asString(),
-                    helper.getProperties().getOrDefault(CityJSONConstants.IDENTIFIER_CODE_SPACE, String.class, () -> "")));
-        }
+        attributes.consume("identifier", AttributeConverter::toString)
+                .ifPresent(identifier -> object.setIdentifier(new CodeWithAuthority(identifier,
+                        helper.getProperties().getOrDefault(CityJSONConstants.IDENTIFIER_CODE_SPACE, String.class, () -> ""))));
 
-        JsonNode description = attributes.consume("description");
-        if (description.isString()) {
-            object.setDescription(new StringOrRef(description.asString()));
-        }
+        attributes.consume("description", AttributeConverter::toString)
+                .ifPresent(description -> object.setDescription(new StringOrRef(description)));
 
-        JsonNode name = attributes.consume("name");
-        if (name.isString()) {
-            object.getNames().add(new Code(name.asString()));
-        }
+        attributes.consume("name", AttributeConverter::toCodes)
+                .ifPresent(names -> object.getNames().addAll(names));
 
         JsonNode extent = attributes.consume(Fields.GEOGRAPHICAL_EXTENT);
         if (extent.isArray() && extent.size() > 5) {

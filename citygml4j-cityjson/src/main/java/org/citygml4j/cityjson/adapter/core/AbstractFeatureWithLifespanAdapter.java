@@ -12,6 +12,7 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.core.AbstractFeatureWithLifespan;
@@ -33,25 +34,17 @@ public abstract class AbstractFeatureWithLifespanAdapter<T extends AbstractFeatu
     public void buildObject(T object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
         super.buildObject(object, attributes, node, parent, helper);
 
-        JsonNode creationDate = attributes.consume("creationDate");
-        if (creationDate.isString()) {
-            object.setCreationDate(toOffsetDateTime(creationDate.asString()));
-        }
+        attributes.consume("creationDate", AttributeConverter.ofString(this::toOffsetDateTime))
+                .ifPresent(object::setCreationDate);
 
-        JsonNode terminationDate = attributes.consume("terminationDate");
-        if (terminationDate.isString()) {
-            object.setTerminationDate(toOffsetDateTime(terminationDate.asString()));
-        }
+        attributes.consume("terminationDate", AttributeConverter.ofString(this::toOffsetDateTime))
+                .ifPresent(object::setTerminationDate);
 
-        JsonNode validFrom = attributes.consume("validFrom");
-        if (validFrom.isString()) {
-            object.setValidFrom(toOffsetDateTime(validFrom.asString()));
-        }
+        attributes.consume("validFrom", AttributeConverter.ofString(this::toOffsetDateTime))
+                .ifPresent(object::setValidFrom);
 
-        JsonNode validTo = attributes.consume("validTo");
-        if (validTo.isString()) {
-            object.setValidTo(toOffsetDateTime(validTo.asString()));
-        }
+        attributes.consume("validTo", AttributeConverter.ofString(this::toOffsetDateTime))
+                .ifPresent(object::setValidTo);
     }
 
     @Override

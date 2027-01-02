@@ -14,11 +14,11 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.CityJSONConstants;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.transportation.TrafficArea;
-import org.xmlobjects.gml.model.basictypes.Code;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -40,10 +40,8 @@ public class TrafficAreaAdapter extends AbstractThematicSurfaceAdapter<TrafficAr
 
         helper.buildStandardObjectClassifier(object, attributes);
 
-        JsonNode surfaceMaterial = attributes.consume("surfaceMaterial");
-        if (surfaceMaterial.isString()) {
-            object.setSurfaceMaterial(new Code(surfaceMaterial.asString()));
-        }
+        attributes.consume("surfaceMaterial", AttributeConverter::toCode)
+                .ifPresent(object::setSurfaceMaterial);
     }
 
     @Override

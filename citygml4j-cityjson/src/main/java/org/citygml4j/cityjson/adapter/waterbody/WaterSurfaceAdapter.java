@@ -14,11 +14,11 @@ import org.citygml4j.cityjson.reader.Attributes;
 import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.CityJSONConstants;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
 import org.citygml4j.core.model.waterbody.WaterSurface;
-import org.xmlobjects.gml.model.basictypes.Code;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -38,10 +38,8 @@ public class WaterSurfaceAdapter extends AbstractThematicSurfaceAdapter<WaterSur
     public void buildObject(WaterSurface object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
         super.buildObject(object, attributes, node, parent, helper);
 
-        JsonNode waterLevel = attributes.consume("waterLevel");
-        if (waterLevel.isString()) {
-            object.setWaterLevel(new Code(waterLevel.asString()));
-        }
+        attributes.consume("waterLevel", AttributeConverter::toCode)
+                .ifPresent(object::setWaterLevel);
     }
 
     @Override

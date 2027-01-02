@@ -13,6 +13,7 @@ import org.citygml4j.cityjson.reader.CityJSONBuilderHelper;
 import org.citygml4j.cityjson.reader.CityJSONReadException;
 import org.citygml4j.cityjson.serializer.CityJSONSerializeException;
 import org.citygml4j.cityjson.serializer.JsonObjectSerializer;
+import org.citygml4j.cityjson.util.AttributeConverter;
 import org.citygml4j.cityjson.util.CityJSONConstants;
 import org.citygml4j.cityjson.writer.CityJSONSerializerHelper;
 import org.citygml4j.cityjson.writer.CityJSONWriteException;
@@ -29,36 +30,24 @@ public abstract class AbstractSemanticObjectAdapter<T extends AbstractSpaceBound
 
     @Override
     public void buildObject(T object, Attributes attributes, JsonNode node, Object parent, CityJSONBuilderHelper helper) throws CityJSONBuildException, CityJSONReadException {
-        JsonNode id = attributes.consume("id");
-        if (id.isString()) {
-            object.setId(id.asString());
-        }
+        attributes.consume("id", AttributeConverter::toString)
+                .ifPresent(object::setId);
 
-        JsonNode identifier = attributes.consume("identifier");
-        if (identifier.isString()) {
-            object.setIdentifier(new CodeWithAuthority(identifier.asString(),
-                    helper.getProperties().getOrDefault(CityJSONConstants.IDENTIFIER_CODE_SPACE, String.class, () -> "")));
-        }
+        attributes.consume("identifier", AttributeConverter::toString)
+                .ifPresent(identifier -> object.setIdentifier(new CodeWithAuthority(identifier,
+                        helper.getProperties().getOrDefault(CityJSONConstants.IDENTIFIER_CODE_SPACE, String.class, () -> ""))));
 
-        JsonNode description = attributes.consume("description");
-        if (description.isString()) {
-            object.setDescription(new StringOrRef(description.asString()));
-        }
+        attributes.consume("description", AttributeConverter::toString)
+                .ifPresent(description -> object.setDescription(new StringOrRef(description)));
 
-        JsonNode name = attributes.consume("name");
-        if (name.isString()) {
-            object.getNames().add(new Code(name.asString()));
-        }
+        attributes.consume("name", AttributeConverter::toCodes)
+                .ifPresent(names -> object.getNames().addAll(names));
 
-        JsonNode relativeToTerrain = attributes.consume("relativeToTerrain");
-        if (relativeToTerrain.isString()) {
-            object.setRelativeToTerrain(RelativeToTerrain.fromValue(relativeToTerrain.asString()));
-        }
+        attributes.consume("relativeToTerrain", AttributeConverter.ofString(RelativeToTerrain::fromValue))
+                .ifPresent(object::setRelativeToTerrain);
 
-        JsonNode relativeToWater = attributes.consume("relativeToWater");
-        if (relativeToWater.isString()) {
-            object.setRelativeToWater(RelativeToWater.fromValue(relativeToWater.asString()));
-        }
+        attributes.consume("relativeToWater", AttributeConverter.ofString(RelativeToWater::fromValue))
+                .ifPresent(object::setRelativeToWater);
     }
 
     @SuppressWarnings("unchecked")
