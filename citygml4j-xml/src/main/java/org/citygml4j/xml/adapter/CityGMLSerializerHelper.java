@@ -5,9 +5,18 @@
 
 package org.citygml4j.xml.adapter;
 
+import org.citygml4j.core.model.core.AbstractGenericAttribute;
+import org.citygml4j.core.model.core.AbstractGenericAttributeProperty;
 import org.citygml4j.core.model.core.AbstractSpace;
 import org.citygml4j.core.model.core.StandardObjectClassifier;
+import org.citygml4j.core.model.generics.CodeAttribute;
+import org.citygml4j.core.model.generics.DoubleAttribute;
+import org.citygml4j.core.model.generics.GenericAttributeSet;
+import org.citygml4j.core.model.generics.MeasureAttribute;
 import org.citygml4j.core.util.CityGMLConstants;
+import org.citygml4j.xml.adapter.generics.CodeAttributeAdapter;
+import org.xmlobjects.copy.Copier;
+import org.xmlobjects.copy.CopierBuilder;
 import org.xmlobjects.gml.adapter.basictypes.CodeAdapter;
 import org.xmlobjects.gml.adapter.geometry.aggregates.MultiCurvePropertyAdapter;
 import org.xmlobjects.gml.adapter.geometry.aggregates.MultiSurfacePropertyAdapter;
@@ -20,7 +29,11 @@ import org.xmlobjects.stream.XMLWriter;
 import org.xmlobjects.xml.Element;
 import org.xmlobjects.xml.Namespaces;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class CityGMLSerializerHelper {
+    private static final Copier COPIER = CopierBuilder.newCopier();
 
     public static String getBridgeNamespace(Namespaces namespaces) {
         if (namespaces.contains(CityGMLConstants.CITYGML_2_0_BRIDGE_NAMESPACE))
@@ -189,5 +202,44 @@ public class CityGMLSerializerHelper {
         }
 
         return false;
+    }
+
+    public static void writeGenericAttribute(AbstractGenericAttribute<?> attribute, Namespaces namespaces, XMLWriter writer) throws ObjectSerializeException, XMLWriteException {
+        String genericsNamespace = getGenericsNamespace(namespaces);
+        boolean isCityGML1 = CityGMLConstants.CITYGML_1_0_GENERICS_NAMESPACE.equals(genericsNamespace);
+
+        if (attribute instanceof CodeAttribute codeAttribute) {
+            writer.writeObjectUsingSerializer(codeAttribute, CodeAttributeAdapter.class, namespaces);
+        } else if (isCityGML1 && attribute instanceof MeasureAttribute measureAttribute) {
+            Double value = measureAttribute.isSetValue() ? measureAttribute.getValue().getValue() : null;
+            writer.writeObject(new DoubleAttribute(measureAttribute.getName(), value), namespaces);
+        } else if (isCityGML1 && attribute instanceof GenericAttributeSet attributeSet) {
+            writeGenericAttributeSetMembers(attributeSet, namespaces, writer);
+        } else {
+            writer.writeObject(attribute, namespaces);
+        }
+    }
+
+    private static void writeGenericAttributeSetMembers(GenericAttributeSet attributeSet, Namespaces namespaces, XMLWriter writer) throws ObjectSerializeException, XMLWriteException {
+        if (attributeSet.isSetValue()) {
+            List<AbstractGenericAttribute<?>> members = new ArrayList<>();
+            for (AbstractGenericAttributeProperty property : attributeSet.getValue()) {
+                if (property.getObject() != null) {
+                    members.add(property.getObject());
+                }
+            }
+
+            // the members of a set created from a JSON array are all named "value"
+            boolean isArray = attributeSet.getName() != null
+                    && members.stream().allMatch(member -> "value".equals(member.getName()));
+            for (AbstractGenericAttribute<?> member : members) {
+                if (isArray) {
+                    member = COPIER.shallowCopy(member);
+                    member.setName(attributeSet.getName());
+                }
+
+                writeGenericAttribute(member, namespaces, writer);
+            }
+        }
     }
 }

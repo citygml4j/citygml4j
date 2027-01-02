@@ -73,7 +73,7 @@ public class GenericAttributeSetAdapter extends AbstractGenericAttributeAdapter<
     public void initializeElement(Element element, GenericAttributeSet object, Namespaces namespaces, XMLWriter writer) throws ObjectSerializeException, XMLWriteException {
         super.initializeElement(element, object, namespaces, writer);
         if (object.getCodeSpace() != null && !namespaces.contains(CityGMLConstants.CITYGML_3_0_CORE_NAMESPACE))
-            element.addAttribute("codeSpace", object.getName());
+            element.addAttribute("codeSpace", object.getCodeSpace());
     }
 
     @Override
@@ -90,7 +90,7 @@ public class GenericAttributeSetAdapter extends AbstractGenericAttributeAdapter<
                 if (isCityGML3)
                     writer.writeElementUsingSerializer(Element.of(genericsNamespace, "genericAttribute"), property, AbstractGenericAttributePropertyAdapter.class, namespaces);
                 else if (property.getObject() != null)
-                    writer.writeObject(property.getObject(), namespaces);
+                    CityGMLSerializerHelper.writeGenericAttribute(property.getObject(), namespaces, writer);
             }
         }
     }

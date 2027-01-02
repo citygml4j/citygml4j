@@ -156,7 +156,7 @@ public abstract class AbstractCityObjectAdapter<T extends AbstractCityObject> ex
                 if (isCityGML3)
                     writer.writeElementUsingSerializer(Element.of(coreNamespace, "genericAttribute"), property, AbstractGenericAttributePropertyAdapter.class, namespaces);
                 else if (property.getObject() != null)
-                    writer.writeObject(property.getObject(), namespaces);
+                    CityGMLSerializerHelper.writeGenericAttribute(property.getObject(), namespaces, writer);
             }
         }
 

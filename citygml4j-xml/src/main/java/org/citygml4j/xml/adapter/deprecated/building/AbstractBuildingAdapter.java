@@ -9,6 +9,7 @@ import org.citygml4j.core.model.ade.generic.GenericADEOfAbstractBuilding;
 import org.citygml4j.core.model.building.*;
 import org.citygml4j.core.model.construction.Height;
 import org.citygml4j.core.model.construction.HeightProperty;
+import org.citygml4j.core.model.construction.HeightStatusValue;
 import org.citygml4j.core.model.construction.RelationToConstruction;
 import org.citygml4j.core.model.core.AbstractSpaceBoundaryProperty;
 import org.citygml4j.core.model.core.AddressProperty;
@@ -199,9 +200,16 @@ public abstract class AbstractBuildingAdapter<T extends AbstractBuilding> extend
         }
 
         if (object.isSetHeights()) {
-            Height height = object.getHeights().get(0).getObject();
-            if (height != null)
-                writer.writeElementUsingSerializer(Element.of(buildingNamespace, "measuredHeight"), height.getValue(), LengthAdapter.class, namespaces);
+            for (HeightProperty property : object.getHeights()) {
+                Height height = property.getObject();
+                if (height != null
+                        && height.getStatus() == HeightStatusValue.MEASURED
+                        && height.getValue() != null
+                        && height.getValue().getValue() != null) {
+                    writer.writeElementUsingSerializer(Element.of(buildingNamespace, "measuredHeight"), height.getValue(), LengthAdapter.class, namespaces);
+                    break;
+                }
+            }
         }
 
         if (object.getStoreysAboveGround() != null)
