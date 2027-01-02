@@ -7,37 +7,31 @@
   vertex coordinates.
 
 ### Changed
-- The CityJSON reader now merges geometries of the same type and LoD, except for implicit geometries.
-- The CityJSON reader now prefers solids over surfaces in LoD1 if the city object can only have one of them.
+- The CityJSON reader now merges geometries of the same type and LoD, except for implicit geometries, and prefers solids
+  over surfaces in LoD1 if the city object can only have one of them.
 - The CityJSON reader now returns children that their parent cannot hold as top-level objects. These objects and the
-  members of city object groups are returned after all other top-level objects.
-- The CityJSON writer now writes generic attribute sets as objects, also if they only have one attribute. Attributes
-  with the same name are grouped in an array. Only sets created from a JSON array are still written as arrays.
-- `ObjectWalker` now only visits inline objects and referenced geometries. References to features and other objects
-  are no longer followed.
+  members of city object groups are returned last.
+- The CityJSON writer now writes generic attribute sets as objects, unless they were created from a JSON array.
+- `ObjectWalker` no longer follows references to features and other objects, except for referenced geometries.
 
 ### Fixed
+- Fixed the CityJSON reader losing attributes with unexpected, missing or several values or with units, and generic
+  attributes whose value does not fit the declared type.
+- Fixed the CityJSON reader losing surfaces, semantics, materials and textures in several cases.
+- Fixed the CityJSON reader being slow or losing members when reading city object groups.
 - Fixed wrong CityJSON reference systems being created from URLs and from compound names such as `EPSG:25832+7837`.
-- Fixed LoD4 geometries of boundary surfaces being lost when writing CityJSON.
+- Fixed LoD4 geometries of boundary surfaces and members of generic attribute sets being lost when writing CityJSON.
 - Fixed `yearOfDemolition` being written with the year of construction in CityJSON 1.0.
-- Fixed the CityJSON reader failing on large integers and losing surfaces, semantics, materials and textures in
-  several cases, for example the textures of TINs.
-- Fixed names and values of generic attributes in generic attribute sets being lost when writing CityJSON.
-- Fixed the CityJSON reader failing or losing values if the data type given for the name of a generic attribute does
-  not fit the value.
-- Fixed the CityJSON reader being slow or failing for large city object groups.
-- Fixed the CityJSON reader losing group members or returning them twice.
-- Fixed filtered CityJSON readers not returning objects that belong to a city object group rejected by the filter.
-- Fixed a `NullPointerException` in the CityJSON reader for transportation objects with missing children.
-- Fixed a `NullPointerException` for tunnels and hollow spaces with furniture but without installations.
-- Fixed a `StackOverflowError` for objects that refer to each other, for example storeys and building units.
-- Fixed the computed envelope of ADE objects containing features and ADE objects that they only refer to.
-- Fixed resolving references being slow for city models with many implicit geometries sharing the same template.
-- Fixed implicit geometries of ADE objects missing in the computed envelope.
-- Fixed LoD4 surfaces of doors and windows and geometries of referenced features being contained multiple times in
-  `GeometryInfo`.
-- Fixed LoD4 terrain intersection curves missing in `GeometryInfo`.
+- Fixed estimated heights being written as `measuredHeight` in CityGML 2.0 and 1.0. Buildings without a measured height
+  no longer get a `measuredHeight`.
+- Fixed generic codes being lost when writing CityGML 2.0 and 1.0. They are now written as `stringAttribute`.
+- Fixed generic measures and attribute sets being lost when writing CityGML 1.0. Measures are now written as
+  `doubleAttribute` and the members of a set as individual attributes.
 - Fixed `CityGMLChunkWriter` writing content twice that an XSLT transformation adds to the city model.
+- Fixed wrong envelopes of ADE objects, and missing or duplicate LoD4 geometries in `GeometryInfo`.
+- Fixed resolving references being slow for city models with many implicit geometries sharing the same template.
+- Fixed exceptions for objects that refer to each other, for transportation objects with missing children, and for
+  tunnels with furniture but without installations.
 
 ## [4.0.2] - 2026-12-27
 
